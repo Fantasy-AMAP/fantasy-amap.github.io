@@ -3,37 +3,26 @@
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = window.matchMedia('(width > 768px)');
-  const stackedResearch = window.matchMedia('(width <= 980px)');
 
   function scrollToElement(element) {
     element.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
   }
 
   function setupReveals() {
-    if (!('IntersectionObserver' in window)) return;
+    if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
     const siblings = new Map();
     const delays = new Map();
     const elements = document.querySelectorAll('[data-reveal]');
-    const gsap = window.gsap;
     const playing = new Map();
 
     function animate(element) {
       const delay = delays.get(element);
-      if (gsap) {
-        const tween = gsap.fromTo(element, { opacity: 0.72, y: 18 }, {
-          opacity: 1, y: 0, duration: 0.62, delay: delay / 1000, ease: 'power3.out',
-          clearProps: 'opacity,transform',
-          onComplete: () => playing.delete(element),
-        });
-        playing.set(element, () => tween.revert());
-      } else if (element.animate) {
-        const animation = element.animate([
-          { opacity: 0.72, transform: 'translateY(18px)' },
-          { opacity: 1, transform: 'none' },
-        ], { duration: 620, delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' });
-        animation.onfinish = () => playing.delete(element);
-        playing.set(element, () => animation.cancel());
-      }
+      const animation = element.animate([
+        { opacity: 0.72, transform: 'translateY(18px)' },
+        { opacity: 1, transform: 'none' },
+      ], { duration: 620, delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' });
+      animation.onfinish = () => playing.delete(element);
+      playing.set(element, animation);
     }
 
     const observer = new IntersectionObserver(entries => {
@@ -53,22 +42,8 @@
 
     reducedMotion.addEventListener('change', () => {
       if (!reducedMotion.matches) return;
-      for (const cancel of playing.values()) cancel();
+      for (const animation of playing.values()) animation.cancel();
       playing.clear();
-    });
-  }
-
-  function setupMediaMotion() {
-    const { gsap, ScrollTrigger } = window;
-    if (!gsap || !ScrollTrigger) return;
-    gsap.registerPlugin(ScrollTrigger);
-    gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-      for (const image of document.querySelectorAll('[data-media-motion]')) {
-        gsap.fromTo(image, { scale: 0.97, opacity: 0.9 }, {
-          scale: 1, opacity: 1, ease: 'none',
-          scrollTrigger: { trigger: image.parentElement, start: 'top bottom', end: 'top 62%', scrub: true },
-        });
-      }
     });
   }
 
@@ -101,13 +76,16 @@
   }
 
   function createStarHydrator() {
+    const cache = new Map();
     const pending = new Map();
-    const numberFormat = new Intl.NumberFormat('en-US');
+    const ttl = 30 * 60 * 1000;
+    const abbreviated = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+    const exact = new Intl.NumberFormat('en-US');
 
     async function requestStars(repo) {
       try {
         const path = repo.split('/').map(encodeURIComponent).join('/');
-        const response = await fetch('https://api.github.com/repos/' + path, { cache: 'no-cache' });
+        const response = await fetch('https://api.github.com/repos/' + path);
         if (!response.ok) return null;
         const { stargazers_count: count } = await response.json();
         return Number.isSafeInteger(count) && count >= 0 ? count : null;
@@ -116,20 +94,53 @@
       }
     }
 
+    async function getStars(repo) {
+      const key = repo.toLowerCase();
+      const storageKey = 'fantasy:github-stars:' + key;
+      const cached = cache.get(key);
+      if (cached?.expires > Date.now()) return cached.count;
+
+      try {
+        const stored = JSON.parse(sessionStorage.getItem(storageKey));
+        if (stored?.expires > Date.now() && Number.isSafeInteger(stored.count) && stored.count >= 0) {
+          cache.set(key, stored);
+          return stored.count;
+        }
+      } catch {
+        // The in-memory cache also works when session storage is unavailable.
+      }
+
+      if (!pending.has(key)) {
+        const request = requestStars(repo).then(count => {
+          const value = { count, expires: Date.now() + ttl };
+          cache.set(key, value);
+          if (count !== null) {
+            try {
+              sessionStorage.setItem(storageKey, JSON.stringify(value));
+            } catch {
+              // The result is already cached for this page.
+            }
+          }
+          return count;
+        });
+        pending.set(key, request.finally(() => pending.delete(key)));
+      }
+      return pending.get(key);
+    }
+
     async function hydrate(link) {
       const repo = link.dataset.githubRepo;
       const wrap = link.querySelector('.star-wrap');
       const countLabel = wrap?.querySelector('.star-count');
       if (!countLabel || !repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return;
-      const key = repo.toLowerCase();
-      if (!pending.has(key)) {
-        pending.set(key, requestStars(repo).finally(() => pending.delete(key)));
-      }
-      const count = await pending.get(key);
+      const count = await getStars(repo);
       if (!link.isConnected) return;
+      observer?.unobserve(link);
       wrap.hidden = count === null;
       if (count === null) return;
-      countLabel.textContent = numberFormat.format(count) + (count === 1 ? ' star' : ' stars');
+      const label = count >= 1000 ? abbreviated.format(count).toLowerCase() : String(count);
+      countLabel.textContent = label + (count === 1 ? ' star' : ' stars');
+      countLabel.title = count >= 1000 ? exact.format(count) + ' stars' : '';
     }
 
     const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
@@ -167,14 +178,9 @@
     return /^[\w-]{11}$/.test(id || '') ? id : null;
   }
 
-  function canFetchHls(url) {
-    // The ABot-World stream host grants cross-origin fetch access to the project site.
-    return new URL(url, document.baseURI).origin === location.origin && Boolean(window.Hls?.isSupported());
-  }
-
   function createVideoPlayer(video) {
     let active = null;
-    let stream = null;
+    let stream;
 
     function stop() {
       if (!active) return;
@@ -187,54 +193,52 @@
       video.load();
     }
 
-    function start(url, isHls, fallback, onFailure) {
-      stop();
-      const attempt = Symbol();
-      active = attempt;
-
-      function fail() {
-        if (active !== attempt) return;
+    function start(project, onFallback, onFailure) {
+      function load(url, useStream) {
         stop();
-        if (fallback) start(fallback, false, '', onFailure);
-        else onFailure();
-      }
+        const attempt = Symbol();
+        active = attempt;
 
-      function play() {
-        if (active === attempt) video.play().catch(error => {
-          if (error.name !== 'NotAllowedError') fail();
-        });
-      }
+        function fail() {
+          if (active !== attempt) return;
+          stop();
+          if (useStream && project.video_fallback) {
+            onFallback();
+            load(project.video_fallback, false);
+          } else {
+            onFailure();
+          }
+        }
 
-      video.onerror = fail;
-      const nativeHls = video.canPlayType('application/vnd.apple.mpegurl');
-      if (!isHls || nativeHls) {
-        video.src = url;
-        play();
-        return;
-      }
+        function play() {
+          if (active !== attempt) return;
+          video.play().catch(error => {
+            if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') fail();
+          });
+        }
 
-      if (!canFetchHls(url)) {
-        fail();
-        return;
-      }
+        video.onerror = fail;
+        if (!useStream || video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.src = url;
+          play();
+          return;
+        }
 
-      const Hls = window.Hls;
-      const connection = navigator.connection;
-      stream = new Hls({
-        capLevelToPlayerSize: true,
-        abrEwmaDefaultEstimate: 7_000_000,
-        maxBufferLength: 12,
-        startLevel: connection?.saveData ? 0 : -1,
-      });
-      stream.on(Hls.Events.ERROR, (_, { fatal }) => {
-        if (fatal) fail();
-      });
-      stream.once(Hls.Events.MEDIA_ATTACHED, () => {
-        if (active !== attempt) return;
-        stream.loadSource(url);
-        play();
-      });
-      stream.attachMedia(video);
+        // Load the HLS client only after a demo is requested.
+        import('./assets/vendor/hls.min.js').then(() => {
+          if (active !== attempt) return;
+          const { Hls } = window;
+          if (!Hls.isSupported()) return fail();
+          stream = new Hls({ maxBufferLength: 20 });
+          stream.on(Hls.Events.ERROR, (_, data) => {
+            if (data.fatal) fail();
+          });
+          stream.once(Hls.Events.MANIFEST_PARSED, play);
+          stream.loadSource(url);
+          stream.attachMedia(video);
+        }).catch(fail);
+      }
+      load(project.video_url, project.media_type === 'hls');
     }
 
     return { start, stop };
@@ -254,47 +258,95 @@
     video.setAttribute('aria-hidden', 'true');
   }
 
-  function canPlayInline(video, url, isHls, fallback) {
-    if (!url) return false;
-    if (!isHls || fallback || video.canPlayType('application/vnd.apple.mpegurl')) return true;
-    return canFetchHls(url);
+  function setupHeroMotion() {
+    const { gsap, ScrollTrigger } = window;
+    if (!gsap || !ScrollTrigger) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const motion = gsap.matchMedia();
+    motion.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.from('.hero-intro h1', {
+        clipPath: 'inset(0 0 15% 0)', y: 12, duration: .55, ease: 'power3.out',
+      });
+      gsap.from('.feature-media', { scale: .96, opacity: .8, duration: .65, ease: 'power3.out' });
+    });
+    motion.add('(min-width: 981px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)', () => {
+      gsap.to('.feature-media video', {
+        opacity: .2, scale: .96, ease: 'none',
+        scrollTrigger: { trigger: '.feature-media', start: 'top top', end: 'bottom top', scrub: true },
+      });
+    });
   }
 
   function setupFeature() {
-    const media = document.querySelector('[data-feature-media]');
-    if (!media) return;
-    const feature = media.parentElement;
-    const video = media.querySelector('[data-feature-video]');
-    const poster = media.querySelector('[data-feature-poster]');
-    const play = feature.querySelector('[data-feature-play]');
-    const watch = feature.querySelector('[data-feature-watch]');
-    const error = feature.querySelector('[data-feature-error]');
-    const fallback = error.querySelector('a');
-    const { videoUrl, videoFallback } = media.dataset;
-    if (!videoUrl) return;
-    const isHls = new URL(videoUrl, document.baseURI).pathname.endsWith('.m3u8');
-    if (!canPlayInline(video, videoUrl, isHls, videoFallback)) return;
-    const player = createVideoPlayer(video);
+    const video = document.querySelector('[data-feature-video]');
+    const play = document.querySelector('[data-feature-play]');
+    if (!video || !play) return;
+    const controls = document.querySelector('[data-feature-controls]');
+    const scenes = [...controls.querySelectorAll('[data-scene]')];
+    const error = document.querySelector('[data-feature-error]');
+    const watch = document.querySelector('[data-feature-watch]');
 
-    play.hidden = false;
-    if (watch) watch.hidden = true;
-    play.addEventListener('click', () => {
-      const moveFocus = document.activeElement === play;
-      error.hidden = true;
-      play.hidden = true;
-      poster.hidden = true;
-      showVideo(video);
-      if (moveFocus) video.focus({ preventScroll: true });
+    let inView = false;
+    let userPaused = false;
 
-      player.start(videoUrl, true, videoFallback, () => {
-        const focusOnPlayer = media.contains(document.activeElement);
-        hideVideo(video);
-        poster.hidden = false;
-        play.hidden = false;
-        error.hidden = false;
-        if (focusOnPlayer) fallback.focus({ preventScroll: true });
+    function fail() {
+      if (controls.contains(document.activeElement)) watch.focus({ preventScroll: true });
+      controls.hidden = true;
+      if (error) error.hidden = false;
+    }
+
+    function start() {
+      video.play().catch(reason => {
+        if (reason.name === 'NotSupportedError') fail();
       });
+    }
+
+    function updatePlayback() {
+      if (!inView || document.hidden || reducedMotion.matches) video.pause();
+      else if (!userPaused && !navigator.connection?.saveData) start();
+    }
+
+    function updateScene() {
+      const current = scenes.findLast(button => video.currentTime >= Number(button.dataset.scene));
+      for (const button of scenes) {
+        const selected = String(button === current);
+        if (button.getAttribute('aria-current') !== selected) button.setAttribute('aria-current', selected);
+      }
+    }
+
+    function updateToggle() {
+      play.classList.toggle('is-playing', !video.paused);
+      play.setAttribute('aria-label', video.paused ? 'Play preview' : 'Pause preview');
+    }
+
+    controls.hidden = false;
+    updateScene();
+    for (const button of scenes) {
+      button.addEventListener('click', () => {
+        if (video.readyState === 0) video.preload = 'auto';
+        video.currentTime = Number(button.dataset.scene);
+        if (!userPaused && !reducedMotion.matches) start();
+      });
+    }
+    video.addEventListener('timeupdate', updateScene);
+    play.addEventListener('click', () => {
+      userPaused = !video.paused;
+      if (userPaused) video.pause();
+      else start();
     });
+    video.addEventListener('play', updateToggle);
+    video.addEventListener('pause', updateToggle);
+    video.addEventListener('error', fail);
+    reducedMotion.addEventListener('change', updatePlayback);
+    document.addEventListener('visibilitychange', updatePlayback);
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting && entry.intersectionRatio >= 0.2;
+        updatePlayback();
+      }, { threshold: 0.2 });
+      observer.observe(video);
+    }
   }
 
   function createStage(stage, hydrateStars) {
@@ -303,7 +355,10 @@
     const poster = stage.querySelector('[data-stage-poster]');
     const embed = stage.querySelector('[data-stage-embed]');
     const play = stage.querySelector('[data-stage-play]');
+    const notice = stage.querySelector('[data-preview-notice]');
     const watch = stage.querySelector('[data-stage-watch]');
+    watch.textContent = 'Watch on YouTube ↗';
+    watch.className = 'text-link meta';
     const title = stage.querySelector('[data-stage-title]');
     const venue = stage.querySelector('[data-stage-venue]');
     const highlight = stage.querySelector('[data-stage-highlight]');
@@ -314,11 +369,6 @@
     const player = createVideoPlayer(video);
     let project;
     let playback;
-
-    function canPlay() {
-      return project.media_type === 'youtube' || canPlayInline(video, project.video_url,
-        project.media_type === 'hls', project.video_fallback);
-    }
 
     function stopPlayback() {
       playback = null;
@@ -331,16 +381,14 @@
     function restorePoster() {
       hideVideo(video);
       poster.hidden = false;
-      play.hidden = !canPlay();
-      const source = project.media_type === 'hls'
-        ? project.links.find(link => link.kind === 'project')?.url
-        : project.media_type === 'youtube'
-          ? 'https://www.youtube.com/watch?v=' + youtubeId(project.video_url)
-          : project.video_url;
-      fallback.href = project.video_fallback || source || '#';
-      if (watch) {
-        watch.href = source || '#';
-        watch.hidden = !source || !play.hidden;
+      play.hidden = !project.video_url;
+      notice.hidden = true;
+      const projectUrl = project.links.find(link => link.kind === 'project')?.url;
+      fallback.href = projectUrl || project.video_url;
+      notice.querySelector('a').href = fallback.href;
+      watch.hidden = project.media_type !== 'youtube';
+      if (!watch.hidden) {
+        watch.href = 'https://www.youtube.com/watch?v=' + youtubeId(project.video_url);
       }
       error.hidden = true;
     }
@@ -407,7 +455,7 @@
     }
 
     function startPlayback() {
-      if (!canPlay() || playback) return;
+      if (!project.video_url || playback) return;
       const attempt = Symbol();
       playback = attempt;
       const moveFocus = document.activeElement === play;
@@ -446,7 +494,9 @@
       poster.hidden = true;
       showVideo(video);
       if (moveFocus) video.focus({ preventScroll: true });
-      player.start(project.video_url, project.media_type === 'hls', project.video_fallback, fail);
+      player.start(project, () => {
+        notice.hidden = !project.silent_fallback;
+      }, fail);
     }
 
     play.addEventListener('click', startPlayback);
@@ -464,12 +514,23 @@
     const filters = [...research.querySelectorAll('[data-filter-btn]')];
     const status = research.querySelector('[data-filter-status]');
     const renderStage = createStage(stage, hydrateStars);
+    const picker = research.querySelector('#project-picker');
+    const column = stage.parentElement;
+    const header = document.querySelector('.site-header');
+    function updateSticky() {
+      const fits = column.offsetHeight + header.offsetHeight + 28 <= window.innerHeight;
+      column.classList.toggle('fits-viewport', fits);
+    }
+    new ResizeObserver(updateSticky).observe(column);
+    window.addEventListener('resize', updateSticky);
+
     let active = items[0];
     let visible = items;
 
     function select(item) {
       if (!item) return;
       active = item;
+      picker.value = item.dataset.projectId;
       for (const row of items) {
         row.setAttribute('aria-selected', String(row === item));
         row.tabIndex = row === item ? 0 : -1;
@@ -484,28 +545,16 @@
         return !item.hidden;
       });
       status.textContent = visible.length + (visible.length === 1 ? ' project' : ' projects');
-      if (first || !visible.includes(active)) select(visible[0]);
+      picker.replaceChildren(...visible.map(item => {
+        const id = item.dataset.projectId;
+        return new Option(projects.get(id).title, id);
+      }));
+      select(first || !visible.includes(active) ? visible[0] : active);
     }
 
-    function showStageIfNeeded() {
-      const mediaTop = stage.querySelector('.stage-media').getBoundingClientRect().top;
-      const actionsBottom = stage.querySelector('.stage-heading').getBoundingClientRect().bottom;
-      const headerBottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
-      if (mediaTop < headerBottom || actionsBottom > window.innerHeight) scrollToElement(stage);
-    }
-
-    function activateItem(item, moveFocus = false) {
-      select(item);
-      if (!stackedResearch.matches) return;
-      if (moveFocus) stage.focus({ preventScroll: true });
-      showStageIfNeeded();
-    }
-
+    picker.addEventListener('change', () => select(visible[picker.selectedIndex]));
     for (const button of filters) button.addEventListener('click', () => applyFilter(button.dataset.filterBtn));
-    list.addEventListener('click', event => {
-      const item = event.target.closest('[data-project-item]');
-      if (item) activateItem(item, event.detail === 0);
-    });
+    list.addEventListener('click', event => select(event.target.closest('[data-project-item]')));
 
     list.addEventListener('keydown', event => {
       const position = visible.indexOf(event.target);
@@ -519,7 +568,8 @@
         case 'Enter':
         case ' ':
           event.preventDefault();
-          activateItem(event.target, true);
+          select(event.target);
+          stage.focus();
           return;
         default: return;
       }
@@ -539,7 +589,7 @@
       });
     }
 
-    select(active);
+    applyFilter('all');
   }
 
   const hydrateStars = createStarHydrator();
@@ -548,5 +598,5 @@
   setupResearch(hydrateStars);
   hydrateStars(document);
   setupReveals();
-  setupMediaMotion();
+  setupHeroMotion();
 })();

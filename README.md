@@ -17,8 +17,8 @@ Open [localhost:8000](http://127.0.0.1:8000/).
 
 ## Update the site
 
-- Edit [`profile/content.json`](profile/content.json) for project descriptions, publications, links, and media.
-- Edit [`profile/static.json`](profile/static.json) for the homepage copy, featured projects, milestones, and recruiting information.
+- Edit [`profile/content.json`](profile/content.json) for project descriptions, publications, links, covers, and demo media.
+- Edit [`profile/static.json`](profile/static.json) for the homepage copy, featured projects, milestones, and recruiting information. The latest-release video and its poster are set under `hero.feature`.
 - Edit [`profile/generate.py`](profile/generate.py), [`style.css`](style.css), and [`script.js`](script.js) for page structure, styling, and interactions, respectively. Site media lives in [`assets/`](assets/).
 
 After changing the content or generator, run `python3 profile/generate.py` and include the resulting changes to `index.html`, `index.zh.html`, and `profile/README.md` in the same commit.

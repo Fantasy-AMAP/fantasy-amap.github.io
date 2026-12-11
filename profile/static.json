@@ -10,7 +10,7 @@
       "href": "#vision"
     },
     {
-      "label": "Projects",
+      "label": "Highlights",
       "href": "#flagships"
     },
     {
@@ -31,10 +31,10 @@
     "href": "https://github.com/Fantasy-AMAP"
   },
   "hero": {
-    "heading": "Fantasy AIGC Team",
-    "intro": "We research generative worlds, embodied interaction, and digital humans at Alibaba AMAP CV Lab.",
+    "heading": "Fantasy\nAIGC Team",
+    "intro": "Toward a unified generative model of people, worlds, and the interactions that shape both.",
     "cta": {
-      "label": "Browse research",
+      "label": "Explore research",
       "href": "#research"
     },
     "join": {
@@ -42,12 +42,17 @@
       "href": "#join-us"
     },
     "feature": {
+      "status": "Latest release",
       "title": "ABot-World-0.5",
-      "description": "ABot-World-0.5 is a family of interactive world models that generate video in response to user actions. By scaling interaction data and model capacity, the models better preserve the physical consequences of each action as the scene evolves.",
-      "image": "assets/media/abot-world-incendio.jpg",
-      "alt": "In ABot-World-0.5, a rider approaches a burst of fire on a road beneath hilltop castles.",
-      "video_url": "https://amap-cvlab.oss-cn-zhangjiakou.aliyuncs.com/github/abot-world-0-5/incendio/master.m3u8",
-      "watch_url": "https://amap-cvlab.github.io/ABot-World/#capabilities:~:text=Action%20and%20Prompt%20Control",
+      "description": "Our interactive world models generate video in response to your actions. With more interaction data and greater model capacity, they better preserve the physical effects of each action as the scene unfolds.",
+      "scenes": [
+        { "name": "Sorting blocks", "start": 0 },
+        { "name": "Folding laundry", "start": 3.5 },
+        { "name": "Crossing the street", "start": 6.292 }
+      ],
+      "image": "assets/media/abot-world-preview.webp",
+      "alt": "ABot-World-0.5 model outputs show robot manipulation and outdoor navigation.",
+      "video_url": "assets/media/abot-world-preview.mp4",
       "project_url": "https://amap-cvlab.github.io/ABot-World/"
     }
   },
@@ -88,7 +93,7 @@
       },
       {
         "project_id": "fantasy_vln",
-        "summary": "Maps language instructions and first-person views directly to navigation actions. In one demonstration, the agent is asked to find a book and bring it back."
+        "summary": "Learns to navigate by reasoning through instructions and imagined views during training. At runtime, it turns instructions and camera views directly into actions to keep navigation fast."
       },
       {
         "project_id": "fantasy_talking",
@@ -123,28 +128,28 @@
       {
         "date": "Dec 2026",
         "title": "ABot-World-0.5 report",
-        "detail": "The team announced the report on Dec 4. It examines how scaling interaction data and model capacity affects physical consistency in Iris-5B and Halo-30B.",
+        "detail": "We announced the technical report on December 4.",
         "url": "https://arxiv.org/abs/2612.05986",
         "link_label": "Technical Report"
       },
       {
         "date": "Nov 2026",
-        "title": "Iris and Halo",
-        "detail": "Iris and Iris-BiT weights were released on Nov 24. The Halo Reactor demo followed on Nov 25.",
+        "title": "Iris and Halo demos",
+        "detail": "We released Iris-5B weights and six interactive demos on November 24. Halo-30B went live on Reactor the next day.",
         "url": "https://amap-cvlab.github.io/ABot-World/",
         "link_label": "ABot-World-0.5"
       },
       {
         "date": "Nov 2026",
         "title": "Halo on WBench Navigation",
-        "detail": "Halo-30B entered WBench Navigation on Nov 5, ranking first for Average (84.8) and Physical (74.2) on the 158-case Navi split with Qwen3.8-27B.",
+        "detail": "Halo-30B’s Nov 5 submission ranked first for Average (84.8) and Physical (74.2) on the 158-case Navigation split, evaluated with Qwen3.8-27B.",
         "url": "https://meituan-longcat.github.io/WBench/#leaderboard",
         "link_label": "Leaderboard"
       },
       {
         "date": "Aug 2026",
-        "title": "A 24-hour rollout",
-        "detail": "ABot-World-0’s 24-hour continuous rollout became available to watch on Aug 15.",
+        "title": "ABot-World-0 runs for 24 hours",
+        "detail": "On Aug 15, the team announced a recorded demo of ABot-World-0 generating one continuous world for 24 hours.",
         "url": "https://amap-cvlab.github.io/abot-world-0-24h/",
         "link_label": "24h Rollout"
       },
@@ -157,8 +162,8 @@
       },
       {
         "date": "Jan 2026",
-        "title": "FantasyWorld at ICLR",
-        "detail": "FantasyWorld was accepted to ICLR 2026.",
+        "title": "FantasyWorld at ICLR 2026",
+        "detail": "FantasyWorld was accepted to ICLR 2026. Its 0.1 release also led the 3D WorldScore-Static ranking in the December 2025 snapshot.",
         "url": "https://fantasy-amap.github.io/fantasy-world/",
         "link_label": "FantasyWorld"
       },
@@ -173,8 +178,8 @@
         "date": "Nov 2025",
         "title": "Two AAAI 2026 acceptances",
         "detail": "FantasyTalking2 and FantasyHSI were accepted to AAAI 2026.",
-        "url": "https://ojs.aaai.org/index.php/AAAI/article/download/37962/41924",
-        "link_label": "AAAI Paper"
+        "url": "#research",
+        "link_label": "Research library"
       },
       {
         "date": "Jul 2025",
@@ -194,7 +199,7 @@
   },
   "cta": {
     "heading": "Join the team",
-    "body": "We’re looking for research scientists, engineers, and interns working on world models, video generation, Physical AI, or AI creativity. If you’d like to join us, just email Frank Jiang your CV.",
+    "body": "We’re looking for research scientists, engineers, and interns working on world models, video generation, Physical AI, or AI creativity.",
     "button": {
       "label": "Email your CV",
       "href": "mailto:frank.jf@alibaba-inc.com?subject=Application%20-%20Fantasy%20AIGC%20Team"
@@ -239,11 +244,11 @@
             "href": "#vision"
           },
           {
-            "label": "Projects",
+            "label": "Highlights",
             "href": "#flagships"
           },
           {
-            "label": "Research library",
+            "label": "Research",
             "href": "#research"
           },
           {
@@ -278,7 +283,7 @@
         ]
       },
       {
-        "title": "Live Worlds",
+        "title": "Live Demos",
         "links": [
           {
             "label": "Studio · Iris-5B",

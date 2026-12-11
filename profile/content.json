@@ -5,14 +5,16 @@
     "axis": "world",
     "axis_label": "World",
     "date": "2026-12",
-    "venue": "Report",
-    "highlight_note": "On Nov 5, 2026, Halo-30B entered WBench Navigation in first place for Average (84.8) and Physical (74.2) with Qwen3.8-27B.",
+    "venue": "Tech Report · Dec 2026",
+    "highlight_note": "WBench Navigation · Ranked first in Average (84.8) and Physical (74.2) on November 5, 2026.",
     "highlight_url": "https://meituan-longcat.github.io/WBench/#leaderboard",
     "poster": "assets/media/proj-abot-world-0-5.png",
     "poster_alt": "ABot-World montage of robotic manipulation, driving, and generated game scenes",
     "media_type": "hls",
     "video_url": "https://amap-cvlab.oss-cn-zhangjiakou.aliyuncs.com/github/abot-world-0-5/launch/en/master.m3u8",
-    "intro": "ABot-World-0.5 studies whether the physical effects of an action persist and shape subsequent actions. Iris-5B generates action-conditioned video, and Halo-30B generates synchronized audio and video.",
+    "video_fallback": "assets/media/abot-world-0-5-demo.mp4",
+    "silent_fallback": true,
+    "intro": "Iris-5B generates video on a single GPU. Halo-30B generates video with synchronized audio. Try Iris in Studio or Halo on Reactor.",
     "links": [
       {
         "kind": "project",
@@ -27,12 +29,12 @@
       },
       {
         "kind": "demo",
-        "label": "Studio",
+        "label": "Studio (Iris-5B)",
         "url": "https://abot-world.amap.com/"
       },
       {
         "kind": "demo",
-        "label": "Reactor",
+        "label": "Reactor (Halo-30B)",
         "url": "https://go.reactor.inc/abot-halo"
       },
       {
@@ -59,13 +61,14 @@
     "axis": "world",
     "axis_label": "World",
     "date": "2026-07",
-    "venue": "Report",
+    "venue": "Tech Report · Jul 2026",
     "highlight_note": "",
     "poster": "assets/media/abot-world-0-grid.webp",
     "poster_alt": "The original ABot World logo over a sixteen-panel gallery of generated worlds.",
     "media_type": "hls",
     "video_url": "https://amap-cvlab.oss-cn-zhangjiakou.aliyuncs.com/github/abot-world-0/launch/master.m3u8",
-    "intro": "ABot-World-0 generates action-conditioned video in real time on a single desktop GPU. Its public 24-hour rollout illustrates continuous exploration.",
+    "video_fallback": "assets/media/abot-world-0-demo.mp4",
+    "intro": "The technical report describes real-time, action-conditioned video generation. The 24-hour recording shows how the model handles extended exploration.",
     "links": [
       {
         "kind": "project",
@@ -101,7 +104,7 @@
       },
       {
         "kind": "dataset",
-        "label": "Explorer-500h",
+        "label": "Dataset (Explorer-500h)",
         "url": "https://huggingface.co/datasets/acvlab/ABot-World-Explorer-500h"
       }
     ]
@@ -179,7 +182,7 @@
     "cover_alt": "FantasyVLN concept artwork showing a route from the entrance of a miniature house, up a staircase, and to a bookshelf.",
     "media_type": "mp4",
     "video_url": "https://fantasy-amap.github.io/fantasy-vln/assets/FantasyVLN-demo.mp4",
-    "intro": "FantasyVLN trains with multimodal chain-of-thought reasoning. At inference, it maps language instructions and visual observations directly to navigation actions.",
+    "intro": "FantasyVLN guides an agent through a scene using language instructions and first-person views. Training combines text reasoning with imagined views so the agent can predict its next action directly at runtime.",
     "links": [
       {
         "kind": "project",
@@ -221,7 +224,7 @@
     "axis": "world",
     "axis_label": "World",
     "date": "2026-11",
-    "venue": "2026 Preprint",
+    "venue": "Preprint · Nov 2026",
     "highlight_note": "",
     "poster": "assets/media/proj-fantasy-evo.webp",
     "poster_alt": "Butter melts in a pan over a blue gas flame in a FantasyEvo result",
@@ -229,7 +232,7 @@
     "cover_alt": "The original FantasyEvo wordmark over a grid of nine physical interaction examples.",
     "media_type": "mp4",
     "video_url": "https://fantasy-amap.github.io/FantasyEvo/assets/hero-web.mp4",
-    "intro": "FantasyEvo uses feedback from generated videos to refine model-specific prompting rules offline. At inference, it rewrites the prompt once and makes one video model call.",
+    "intro": "FantasyEvo helps video models depict physical events more accurately by changing how prompts describe them. It learns model-specific writing rules from errors in generated clips, then applies them once per prompt.",
     "links": [
       {
         "kind": "project",
@@ -256,7 +259,7 @@
     "axis": "world",
     "axis_label": "World",
     "date": "2026-10",
-    "venue": "2026 Preprint",
+    "venue": "Preprint · Oct 2026",
     "highlight_note": "",
     "poster": "assets/media/proj-longforcing.webp",
     "poster_alt": "A character moves down a dark passage with lights reflecting off the wet ground",
@@ -264,7 +267,7 @@
     "cover_alt": "The original LongForcing cover with three moments from each of two long rollouts.",
     "media_type": "mp4",
     "video_url": "https://fantasy-amap.github.io/LongForcing/videos/game-0000.mp4",
-    "intro": "LongForcing extends the history available to the teacher during training to reduce drift in long autoregressive video rollouts.",
+    "intro": "LongForcing helps long videos keep objects recognizable and motion consistent as generation continues. A teacher model supervises longer student-generated sequences during training, including later frames where errors accumulate.",
     "links": [
       {
         "kind": "project",
@@ -285,7 +288,7 @@
     "axis": "interaction",
     "axis_label": "Interaction",
     "date": "2026-10",
-    "venue": "2026 Preprint",
+    "venue": "Preprint · Oct 2026",
     "highlight_note": "",
     "poster": "assets/media/proj-onela.jpg",
     "poster_alt": "A robot gripper lifts a can beside an apple on a tabletop",
@@ -314,7 +317,7 @@
     "axis": "world",
     "axis_label": "World",
     "date": "2026-10",
-    "venue": "2026 Preprint",
+    "venue": "Preprint · Oct 2026",
     "highlight_note": "",
     "poster": "assets/media/proj-gad.webp",
     "poster_alt": "GAD title over an architectural courtyard and multiple camera views",
@@ -341,13 +344,13 @@
     "axis": "world",
     "axis_label": "World",
     "date": "2026-10",
-    "venue": "2026 Preprint",
+    "venue": "Preprint · Oct 2026",
     "highlight_note": "",
     "poster": "assets/media/proj-trifold.webp",
     "poster_alt": "TriFold title over a kitchen interior and its reconstructed cutaway",
     "media_type": "image",
     "video_url": "",
-    "intro": "TriFold encodes irregular 3D Gaussian scenes into structured triplane latents. Its decoder adapts the spatial density of Gaussians to the scene.",
+    "intro": "TriFold generates 3D scenes from a single image or a point cloud. It organizes a scene’s 3D Gaussians on three planes and learns how many are needed to reconstruct each region.",
     "links": [
       {
         "kind": "project",
@@ -422,7 +425,7 @@
     "cover_alt": "FantasyTalking2 concept artwork of a speaker behind three overlapping optical panes.",
     "media_type": "youtube",
     "video_url": "https://www.youtube.com/embed/XJAP9SsXdPg",
-    "intro": "FantasyTalking2 uses Talking-Critic and timestep-layer adaptive preference optimization to improve lip sync, motion naturalness, and visual quality in audio-driven portraits.",
+    "intro": "FantasyTalking2 animates a portrait from speech, matching the speaker’s lip movements to the audio. It uses preference feedback to train for lip sync, natural motion, and image quality together.",
     "links": [
       {
         "kind": "project",
@@ -462,7 +465,7 @@
     "cover_alt": "FantasyTalking concept artwork showing a sound wave connecting a speaking portrait to a translucent profile.",
     "media_type": "youtube",
     "video_url": "https://www.youtube.com/embed/L8iBGuuJKlE",
-    "intro": "FantasyTalking is a Wan-based audio-driven portrait model that coordinates lip motion, facial expressions, and body gestures.",
+    "intro": "FantasyTalking turns a still portrait and a speech recording into a video of the subject talking and gesturing. It learns body motion from the whole clip, then aligns lip movements with the audio frame by frame.",
     "links": [
       {
         "kind": "project",
@@ -509,7 +512,7 @@
     "axis": "human",
     "axis_label": "Human",
     "date": "2025-07",
-    "venue": "arXiv 2025",
+    "venue": "Preprint · Jul 2025",
     "highlight_note": "",
     "poster": "assets/media/proj-fantasy-portrait.jpg",
     "poster_alt": "An animated portrait of a woman against a plain backdrop",
@@ -559,7 +562,7 @@
     "axis": "human",
     "axis_label": "Human",
     "date": "2025-02",
-    "venue": "arXiv 2025",
+    "venue": "Preprint · Feb 2025",
     "highlight_note": "",
     "poster": "assets/media/proj-fantasy-id.png",
     "poster_alt": "A generated portrait of a woman in front of mountains at sunset",
