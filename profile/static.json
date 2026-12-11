@@ -43,7 +43,7 @@
     },
     "feature": {
       "title": "ABot-World-0.5",
-      "description": "The “Incendio!” prompt ignites the road ahead while the rider keeps moving.",
+      "description": "ABot-World-0.5 is a family of interactive world models that generate video in response to user actions. By scaling interaction data and model capacity, the models better preserve the physical consequences of each action as the scene evolves.",
       "image": "assets/media/abot-world-incendio.jpg",
       "alt": "In ABot-World-0.5, a rider approaches a burst of fire on a road beneath hilltop castles.",
       "video_url": "https://amap-cvlab.oss-cn-zhangjiakou.aliyuncs.com/github/abot-world-0-5/incendio/master.m3u8",

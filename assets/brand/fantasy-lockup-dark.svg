@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 320" fill="none">
+  <defs>
+    <linearGradient id="fantasyLockupGrad_dark" x1="80" y1="436" x2="438" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6359F"/>
+      <stop offset="52%" stop-color="#B042FF"/>
+      <stop offset="100%" stop-color="#22E1FF"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(24, 24) scale(0.53125)">
+  <path d="M 431.33 240.66 A 176.00 176.00 0 1 1 289.58 83.23" stroke="url(#fantasyLockupGrad_dark)" stroke-width="44" stroke-linecap="round"/>
+  <circle cx="386.79" cy="138.23" r="34.0" fill="url(#fantasyLockupGrad_dark)"/>
+  <path d="M 141.15 321.06 L 212.62 173.13 Q 218.00 162.00 224.56 176.96 L 311.64 375.70 A 132.00 132.00 0 0 1 141.15 321.06 Z" fill="url(#fantasyLockupGrad_dark)"/>
+  <path d="M 327.47 366.98 L 277.78 253.58 L 293.45 217.82 Q 296.00 212.00 301.05 222.11 L 359.17 338.34 A 132.00 132.00 0 0 1 327.47 366.98 Z" fill="url(#fantasyLockupGrad_dark)"/>
+  </g>
+  <text x="336" y="168" fill="#FFFFFF" font-family="'Satoshi', 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif" font-size="108" font-weight="700" letter-spacing="-3.5">Fantasy</text>
+  <text x="748" y="168" fill="#FFFFFF" font-family="'Satoshi', 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif" font-size="108" font-weight="400" letter-spacing="-2.5" opacity="0.88">AIGC</text>
+  <text x="340" y="226" fill="#A1A1B5" font-family="'Satoshi', 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif" font-size="30" font-weight="500" letter-spacing="5.5">HUMAN  ·  WORLD  ·  INTERACTION</text>
+</svg>
