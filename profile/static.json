@@ -1,56 +1,305 @@
 {
-    "en": {
-        "title": "Fantasy AIGC Family",
-        "subtitle": "Unifying Human, World, and Interaction with Generative AI",
-        "nav": {
-            "home": "Home",
-            "projects": "Projects",
-            "news": "News",
-            "lang_btn": "中文"
-        },
-        "overview": {
-            "title": "Overview",
-            "content": "<p>Fantasy AIGC Family is built on <strong><a href='https://www.wan-ai.co/'>Wan</a></strong> as a unified video generation foundation, radiating into spatial intelligence, world modeling, embodied intelligence, and AI creativity through a single strong generative core, and forming a tri unified family of models and system interfaces across <strong>Human</strong>, <strong>World</strong>, and <strong>Interaction</strong>: the Human axis consolidates controllable expression and consistent representations for trustworthy avatars, the World axis consolidates explorable scene representations with verifiable consistency for usable world models, and the Interaction axis consolidates Action driven closed loop control and coordination mechanisms for scalable interactive systems, so all three share representations, data, and engineering pipelines and evolve as a capability flywheel with continuous feedback.</p>"
-        },
-        "news": {
-            "title": "Latest News & Milestones",
-            "items": [
-                "🏛 <strong>Jan 2026</strong> – <a href='https://fantasy-amap.github.io/fantasy-vln/'><strong>FantasyVLN</strong></a> is accepted by CVPR 2026.",
-                "🏛 <strong>Jan 2026</strong> – <a href='https://fantasy-amap.github.io/fantasy-world/'><strong>FantasyWorld</strong></a> is accepted by ICLR 2026.",
-                "📢 <strong>Jan 2026</strong> – We released the training and inference code and model weights of <a href='https://fantasy-amap.github.io/fantasy-vln/'><strong>FantasyVLN</strong></a>.",
-                "🏆 <strong>Dec 2025</strong> - <a href='https://fantasy-amap.github.io/fantasy-world/'><strong>FantasyWorld</strong></a> ranked <strong>1st</strong> on the <a href='https://huggingface.co/spaces/Howieeeee/WorldScore_Leaderboard'><strong>WorldScore</strong></a> Leaderboard (by <strong>Stanford Prof. Fei-Fei Li's Team</strong>), validating our approach against global state-of-the-art models.",
-                "🏛 <strong>Nov 2025</strong> – Two papers from our family, <a href='https://fantasy-amap.github.io/fantasy-talking2/'><strong>FantasyTalking2</strong></a> and <a href='https://fantasy-amap.github.io/fantasy-hsi/'><strong>FantasyHSI</strong></a>, have been accepted to <strong>AAAI 2026</strong>.",
-                "🏛 <strong>Nov 2025</strong> – Two papers from our family, <a href='https://fantasy-amap.github.io/fantasy-talking2/'><strong>FantasyTalking2</strong></a> and <a href='https://fantasy-amap.github.io/fantasy-hsi/'><strong>FantasyHSI</strong></a>, have been accepted to <strong>AAAI 2026</strong>.",
-                "🏛 <strong>Jul 2025</strong> – <a href='https://fantasy-amap.github.io/fantasy-talking/'><strong>FantasyTalking</strong></a> is accepted by <strong>ACM MM 2025</strong>.",
-                "📢 <strong>Apr 2025</strong> – We released the inference code and model weights of <a href='https://fantasy-amap.github.io/fantasy-talking/'><strong>FantasyTalking</strong></a> and <a href='https://fantasy-amap.github.io/fantasy-id/'><strong>FantasyID</strong></a>."
-            ]
-        },
-        "footer": "© 2026 Fantasy AIGC Team"
+  "site": {
+    "title": "Fantasy AIGC Team",
+    "description": "Research on generative worlds, embodied interaction, and digital humans at Alibaba AMAP CV Lab.",
+    "organization": "Alibaba AMAP CV Lab"
+  },
+  "nav": [
+    {
+      "label": "Vision",
+      "href": "#vision"
     },
-    "zh": {
-        "title": "Fantasy AIGC Family",
-        "subtitle": "以生成式 AI 统一“人-世界-交互”的新一代范式",
-        "nav": {
-            "home": "首页",
-            "projects": "系列工作",
-            "news": "动态",
-            "lang_btn": "English"
-        },
-        "overview": {
-            "title": "总体架构",
-            "content": "<p>Fantasy AIGC Family 以<a href='https://www.wan-ai.co/'>通义万相</a>视频生成模型为统一基座，在同一个强视频生成内核上向空间智能、世界模型、具身智能与 AI 创意等技术领域辐射，构建覆盖<strong>人</strong>、<strong>世界</strong>、<strong>交互</strong>三大维度的三位一体系列模型与系统接口：在人维度沉淀可控表达与一致性表征以支撑可信数字人，在世界维度沉淀可探索的场景表征与可验证一致性以支撑可用世界模型，在交互维度沉淀以 Action 驱动的闭环控制与协同机制以支撑可扩展的交互系统，使三类能力共享表示、共享数据与共享工程管线，并形成可回流、可持续进化的能力飞轮。</p>"
-        },
-        "news": {
-            "title": "最新动态与里程碑",
-            "items": [
-                "📢 <strong>2026年2月</strong> – <a href='https://fantasy-amap.github.io/fantasy-vln/'><strong>FantasyVLN</strong></a> 正式被 CVPR 2026 收录",
-                "📢 <strong>2026年1月</strong> – 我们正式开源了 <a href='https://fantasy-amap.github.io/fantasy-vln/'><strong>FantasyVLN</strong></a> 的训练和推理代码及模型权重。",
-                "🏆 <strong>2025年12月</strong> - <a href='https://fantasy-amap.github.io/fantasy-world/'><strong>FantasyWorld</strong></a> 在<strong>斯坦福李飞飞教授团队</strong>发布的 <a href='https://huggingface.co/spaces/Howieeeee/WorldScore_Leaderboard'><strong>WorldScore</strong></a> 评测中斩获<strong>第一名</strong>，验证了我们的技术路线。",
-                "🏛 <strong>2025年11月</strong> – 我们的两篇工作 <a href='https://fantasy-amap.github.io/fantasy-talking2/'><strong>FantasyTalking2</strong></a> 和 <a href='https://fantasy-amap.github.io/fantasy-hsi/'><strong>FantasyHSI</strong></a> 被 <strong>AAAI 2026</strong> 接收。",
-                "🏛 <strong>2025年7月</strong> – <a href='https://fantasy-amap.github.io/fantasy-talking/'><strong>FantasyTalking</strong></a> 被 <strong>ACM MM 2025</strong> 接收。",
-                "📢 <strong>2025年4月</strong> – 我们正式开源了 <a href='https://fantasy-amap.github.io/fantasy-talking/'><strong>FantasyTalking</strong></a> 和 <a href='https://fantasy-amap.github.io/fantasy-id/'><strong>FantasyID</strong></a> 的推理代码及模型权重。"
-            ]
-        },
-        "footer": "© 2026 Fantasy AIGC Team"
+    {
+      "label": "Projects",
+      "href": "#flagships"
+    },
+    {
+      "label": "Research",
+      "href": "#research"
+    },
+    {
+      "label": "Updates",
+      "href": "#milestones"
+    },
+    {
+      "label": "Join Us",
+      "href": "#join-us"
     }
+  ],
+  "nav_cta": {
+    "label": "GitHub",
+    "href": "https://github.com/Fantasy-AMAP"
+  },
+  "hero": {
+    "heading": "Fantasy AIGC Team",
+    "intro": "We research generative worlds, embodied interaction, and digital humans at Alibaba AMAP CV Lab.",
+    "cta": {
+      "label": "Browse research",
+      "href": "#research"
+    },
+    "join": {
+      "label": "Join us",
+      "href": "#join-us"
+    },
+    "feature": {
+      "title": "ABot-World-0.5",
+      "description": "The “Incendio!” prompt ignites the road ahead while the rider keeps moving.",
+      "image": "assets/media/abot-world-incendio.jpg",
+      "alt": "In ABot-World-0.5, a rider approaches a burst of fire on a road beneath hilltop castles.",
+      "video_url": "https://amap-cvlab.oss-cn-zhangjiakou.aliyuncs.com/github/abot-world-0-5/incendio/master.m3u8",
+      "watch_url": "https://amap-cvlab.github.io/ABot-World/#capabilities:~:text=Action%20and%20Prompt%20Control",
+      "project_url": "https://amap-cvlab.github.io/ABot-World/"
+    }
+  },
+  "vision": {
+    "heading": "Research vision",
+    "statement": "We study what stays consistent as a scene changes, how an agent’s actions affect it, and what makes human motion believable.",
+    "pillars": [
+      {
+        "name": "World",
+        "summary": "Generate explorable scenes that preserve geometry and state as time and viewpoint change.",
+        "works": "ABot-World, FantasyWorld, LongForcing",
+        "filter": "world"
+      },
+      {
+        "name": "Interaction",
+        "summary": "Study how actions change a scene and how an agent uses what it sees to decide where to move.",
+        "works": "FantasyVLN, OneLA, FantasyHSI",
+        "filter": "interaction"
+      },
+      {
+        "name": "Human",
+        "summary": "Animate faces and bodies from audio or motion controls while preserving identity.",
+        "works": "FantasyTalking, FantasyTalking2, FantasyPortrait, FantasyID",
+        "filter": "human"
+      }
+    ]
+  },
+  "flagships": {
+    "heading": "Selected projects",
+    "items": [
+      {
+        "project_id": "abot_world_0",
+        "summary": "An interactive world model that runs on a single desktop GPU. Keyboard input steers the generated scene as it unfolds, and a public 24-hour rollout shows one continuous run."
+      },
+      {
+        "project_id": "fantasy_world",
+        "summary": "Predicts video and 3D geometry together in one pass. The joint prediction helps keep the scene’s structure consistent as the camera changes viewpoint."
+      },
+      {
+        "project_id": "fantasy_vln",
+        "summary": "Maps language instructions and first-person views directly to navigation actions. In one demonstration, the agent is asked to find a book and bring it back."
+      },
+      {
+        "project_id": "fantasy_talking",
+        "summary": "Animates a still portrait from speech. It aligns lip motion with audio and coordinates expressions and body gestures across the shot."
+      }
+    ]
+  },
+  "research": {
+    "heading": "Research library",
+    "filters": [
+      {
+        "id": "all",
+        "label": "All"
+      },
+      {
+        "id": "world",
+        "label": "World"
+      },
+      {
+        "id": "interaction",
+        "label": "Interaction"
+      },
+      {
+        "id": "human",
+        "label": "Human"
+      }
+    ]
+  },
+  "milestones": {
+    "heading": "Research updates",
+    "items": [
+      {
+        "date": "Dec 2026",
+        "title": "ABot-World-0.5 report",
+        "detail": "The team announced the report on Dec 4. It examines how scaling interaction data and model capacity affects physical consistency in Iris-5B and Halo-30B.",
+        "url": "https://arxiv.org/abs/2612.05986",
+        "link_label": "Technical Report"
+      },
+      {
+        "date": "Nov 2026",
+        "title": "Iris and Halo",
+        "detail": "Iris and Iris-BiT weights were released on Nov 24. The Halo Reactor demo followed on Nov 25.",
+        "url": "https://amap-cvlab.github.io/ABot-World/",
+        "link_label": "ABot-World-0.5"
+      },
+      {
+        "date": "Nov 2026",
+        "title": "Halo on WBench Navigation",
+        "detail": "Halo-30B entered WBench Navigation on Nov 5, ranking first for Average (84.8) and Physical (74.2) on the 158-case Navi split with Qwen3.8-27B.",
+        "url": "https://meituan-longcat.github.io/WBench/#leaderboard",
+        "link_label": "Leaderboard"
+      },
+      {
+        "date": "Aug 2026",
+        "title": "A 24-hour rollout",
+        "detail": "ABot-World-0’s 24-hour continuous rollout became available to watch on Aug 15.",
+        "url": "https://amap-cvlab.github.io/abot-world-0-24h/",
+        "link_label": "24h Rollout"
+      },
+      {
+        "date": "Jan 2026",
+        "title": "FantasyVLN release",
+        "detail": "The team released training and inference code and model weights. The paper appeared at CVPR 2026.",
+        "url": "https://fantasy-amap.github.io/fantasy-vln/",
+        "link_label": "FantasyVLN"
+      },
+      {
+        "date": "Jan 2026",
+        "title": "FantasyWorld at ICLR",
+        "detail": "FantasyWorld was accepted to ICLR 2026.",
+        "url": "https://fantasy-amap.github.io/fantasy-world/",
+        "link_label": "FantasyWorld"
+      },
+      {
+        "date": "Dec 2025",
+        "title": "First on WorldScore-Static",
+        "detail": "FantasyWorld-0.1 led the 3D WorldScore-Static ranking with 78.55 in the Dec 28, 2025 snapshot.",
+        "url": "https://huggingface.co/spaces/Howieeeee/WorldScore_Leaderboard/blob/0a41776a8aec20c57a8cd3e0af78af4364ef45b5/leaderboard.csv",
+        "link_label": "WorldScore snapshot"
+      },
+      {
+        "date": "Nov 2025",
+        "title": "Two AAAI 2026 acceptances",
+        "detail": "FantasyTalking2 and FantasyHSI were accepted to AAAI 2026.",
+        "url": "https://ojs.aaai.org/index.php/AAAI/article/download/37962/41924",
+        "link_label": "AAAI Paper"
+      },
+      {
+        "date": "Jul 2025",
+        "title": "FantasyTalking accepted to ACM MM",
+        "detail": "FantasyTalking was accepted to ACM Multimedia 2025.",
+        "url": "https://dl.acm.org/doi/10.1145/3746027.3755217",
+        "link_label": "ACM Paper"
+      },
+      {
+        "date": "Apr 2025",
+        "title": "Portrait model releases",
+        "detail": "FantasyTalking and FantasyID released inference code and model weights.",
+        "url": "https://fantasy-amap.github.io/fantasy-talking/",
+        "link_label": "FantasyTalking"
+      }
+    ]
+  },
+  "cta": {
+    "heading": "Join the team",
+    "body": "We’re looking for research scientists, engineers, and interns working on world models, video generation, Physical AI, or AI creativity. If you’d like to join us, just email Frank Jiang your CV.",
+    "button": {
+      "label": "Email your CV",
+      "href": "mailto:frank.jf@alibaba-inc.com?subject=Application%20-%20Fantasy%20AIGC%20Team"
+    },
+    "secondary_links": [
+      {
+        "label": "frank.jf@alibaba-inc.com",
+        "href": "mailto:frank.jf@alibaba-inc.com?subject=Application%20-%20Fantasy%20AIGC%20Team"
+      },
+      {
+        "label": "Frank Jiang",
+        "href": "https://frankjiang.github.io/",
+        "external": true
+      }
+    ]
+  },
+  "footer": {
+    "portals": [
+      {
+        "label": "GitHub · Fantasy-AMAP",
+        "href": "https://github.com/Fantasy-AMAP"
+      },
+      {
+        "label": "GitHub · amap-cvlab",
+        "href": "https://github.com/amap-cvlab"
+      },
+      {
+        "label": "Hugging Face · acvlab",
+        "href": "https://huggingface.co/acvlab"
+      },
+      {
+        "label": "ModelScope · amap_cvlab",
+        "href": "https://modelscope.cn/organization/amap_cvlab"
+      }
+    ],
+    "columns": [
+      {
+        "title": "Research",
+        "links": [
+          {
+            "label": "Vision",
+            "href": "#vision"
+          },
+          {
+            "label": "Projects",
+            "href": "#flagships"
+          },
+          {
+            "label": "Research library",
+            "href": "#research"
+          },
+          {
+            "label": "Updates",
+            "href": "#milestones"
+          },
+          {
+            "label": "Join Us",
+            "href": "#join-us"
+          }
+        ]
+      },
+      {
+        "title": "Flagships",
+        "links": [
+          {
+            "label": "ABot-World-0.5",
+            "href": "https://amap-cvlab.github.io/ABot-World/"
+          },
+          {
+            "label": "FantasyWorld",
+            "href": "https://fantasy-amap.github.io/fantasy-world/"
+          },
+          {
+            "label": "FantasyVLN",
+            "href": "https://fantasy-amap.github.io/fantasy-vln/"
+          },
+          {
+            "label": "FantasyTalking",
+            "href": "https://fantasy-amap.github.io/fantasy-talking/"
+          }
+        ]
+      },
+      {
+        "title": "Live Worlds",
+        "links": [
+          {
+            "label": "Studio · Iris-5B",
+            "href": "https://abot-world.amap.com/"
+          },
+          {
+            "label": "Reactor · Halo-30B",
+            "href": "https://go.reactor.inc/abot-halo"
+          },
+          {
+            "label": "ABot-World-0 24h",
+            "href": "https://amap-cvlab.github.io/abot-world-0-24h/"
+          },
+          {
+            "label": "FantasyTalking Space",
+            "href": "https://huggingface.co/spaces/acvlab/FantasyTalking"
+          }
+        ]
+      }
+    ],
+    "legal": "© 2026 Fantasy AIGC Team · Alibaba AMAP CV Lab",
+    "back_to_top": "Back to top"
+  }
 }

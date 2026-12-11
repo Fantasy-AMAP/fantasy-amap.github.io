@@ -1,37 +1,89 @@
 {
-  "title": "More Research",
+  "title": "Fantasy AIGC Family",
   "items": [
     {
+      "name": "ABot-World-0.5",
+      "desc": "ABot-World-0.5 studies whether the physical effects of an action persist and shape subsequent actions. Iris-5B generates action-conditioned video, and Halo-30B generates synchronized audio and video.",
+      "url": "https://amap-cvlab.github.io/ABot-World/",
+      "tag": "World"
+    },
+    {
+      "name": "ABot-World-0",
+      "desc": "ABot-World-0 generates action-conditioned video in real time on a single desktop GPU. Its public 24-hour rollout illustrates continuous exploration.",
+      "url": "https://amap-cvlab.github.io/ABot-World/abot-world-0.html",
+      "tag": "World"
+    },
+    {
       "name": "FantasyWorld",
-      "desc": "Geometry constrained world model",
+      "desc": "FantasyWorld predicts video and 3D geometry together in one forward pass. The shared prediction supports camera-controlled exploration with consistent scene structure.",
       "url": "https://fantasy-amap.github.io/fantasy-world/",
-      "tag": "World Model"
+      "tag": "World"
     },
     {
-      "name": "FantasyTalking",
-      "desc": "Coherent motion talking portrait",
-      "url": "https://fantasy-amap.github.io/fantasy-talking/",
-      "tag": "Avatar"
+      "name": "FantasyVLN",
+      "desc": "FantasyVLN trains with multimodal chain-of-thought reasoning. At inference, it maps language instructions and visual observations directly to navigation actions.",
+      "url": "https://fantasy-amap.github.io/fantasy-vln/",
+      "tag": "Interaction"
     },
     {
-      "name": "FantasyTalking2",
-      "url": "https://fantasy-amap.github.io/fantasy-talking2/",
-      "tag": "Avatar"
+      "name": "FantasyEvo",
+      "desc": "FantasyEvo uses feedback from generated videos to refine model-specific prompting rules offline. At inference, it rewrites the prompt once and makes one video model call.",
+      "url": "https://fantasy-amap.github.io/FantasyEvo/",
+      "tag": "World"
     },
     {
-      "name": "FantasyID",
-      "url": "https://fantasy-amap.github.io/fantasy-id/",
-      "tag": "Avatar"
+      "name": "LongForcing",
+      "desc": "LongForcing extends the history available to the teacher during training to reduce drift in long autoregressive video rollouts.",
+      "url": "https://fantasy-amap.github.io/LongForcing/",
+      "tag": "World"
+    },
+    {
+      "name": "OneLA",
+      "desc": "OneLA learns a shared latent action space from video without action labels. The learned actions condition a shared world model across games, navigation, driving, and robotics.",
+      "url": "https://fantasy-amap.github.io/OneLA/",
+      "tag": "Interaction"
+    },
+    {
+      "name": "GAD",
+      "desc": "Geometry Attention Distillation teaches video attention to preserve geometric correspondences as the camera or objects move. The geometric teacher is used during training.",
+      "url": "https://fantasy-amap.github.io/GAD/",
+      "tag": "World"
+    },
+    {
+      "name": "TriFold",
+      "desc": "TriFold encodes irregular 3D Gaussian scenes into structured triplane latents. Its decoder adapts the spatial density of Gaussians to the scene.",
+      "url": "https://fantasy-amap.github.io/TriFold/",
+      "tag": "World"
     },
     {
       "name": "FantasyHSI",
+      "desc": "FantasyHSI uses a graph-based multi-agent framework to synthesize human motion and interaction over time in 3D scenes.",
       "url": "https://fantasy-amap.github.io/fantasy-hsi/",
       "tag": "Interaction"
     },
     {
-      "name": "FantasyVLN",
-      "url": "https://fantasy-amap.github.io/fantasy-vln",
-      "tag": "Interaction"
+      "name": "FantasyTalking2",
+      "desc": "FantasyTalking2 uses Talking-Critic and timestep-layer adaptive preference optimization to improve lip sync, motion naturalness, and visual quality in audio-driven portraits.",
+      "url": "https://fantasy-amap.github.io/fantasy-talking2/",
+      "tag": "Human"
+    },
+    {
+      "name": "FantasyTalking",
+      "desc": "FantasyTalking is a Wan-based audio-driven portrait model that coordinates lip motion, facial expressions, and body gestures.",
+      "url": "https://fantasy-amap.github.io/fantasy-talking/",
+      "tag": "Human"
+    },
+    {
+      "name": "FantasyPortrait",
+      "desc": "FantasyPortrait uses expression-augmented diffusion and masked cross-attention to animate one or more portraits from expression signals.",
+      "url": "https://fantasy-amap.github.io/fantasy-portrait/",
+      "tag": "Human"
+    },
+    {
+      "name": "FantasyID",
+      "desc": "FantasyID uses 3D facial priors to preserve a subject's identity in text-to-video generation without per-identity fine-tuning.",
+      "url": "https://fantasy-amap.github.io/fantasy-id/",
+      "tag": "Human"
     }
   ]
 }

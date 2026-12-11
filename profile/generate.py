@@ -1,500 +1,628 @@
-# coding=utf-8
-"""
-Generate profile README files (Markdown) and Website (HTML).
-Reads from content.json (projects) and static.json (static text).
-"""
+"""Build the English homepage, legacy redirect, and organization README."""
 
+import argparse
+import html
 import json
 import re
-from urllib.parse import quote
-
-# --- 全局配置 ---
-DEFAULT_STARS = True  # 默认是否显示 GitHub Stars
-
-
-# ----------------------------
-# 1. 辅助函数
-# ----------------------------
-def qs(s, safe=""):
-    """URL 编码，将 - 替换为 %20"""
-    out = quote(s, safe=safe)
-    return out.replace("-", "%20")
+import struct
+from pathlib import Path
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 
-# ----------------------------
-# 2. Badge 类定义 (用于 Markdown)
-# ----------------------------
-class Badge(object):
-    def __init__(self, id, label, badge_url, url):
-        self.id, self.label, self.badge_url, self.url = id, label, badge_url, url
-
-    def to_markdown(self) -> str:
-        return f"[![{self.label}]({self.badge_url})]({self.url})"
+ROOT = Path(__file__).resolve().parent.parent
+SITE_URL = "https://fantasy-amap.github.io/"
+TEAM = "Fantasy AIGC Team"
+BRAND = "assets/brand/"
+POSTER_SIZE = (1600, 900)
+JPEG_SOF = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+REPO_PATTERN = r"[\w.-]+/[\w.-]+"
 
 
-class Project(Badge):
-    def __init__(self, id, url):
-        super().__init__(
-            id,
-            "Project",
-            f"https://img.shields.io/badge/🌐%20%20Project-{qs(id)}-blue.svg",
-            url,
-        )
+def escape(value):
+    return html.escape(str(value), quote=True)
 
 
-class ArXiv(Badge):
-    def __init__(self, id):
-        super().__init__(
-            id,
-            "arXiv",
-            f"https://img.shields.io/badge/Arxiv-{id}-b31b1b.svg?logo=arXiv",
-            f"https://arxiv.org/abs/{id}",
-        )
-
-
-class Publish(Badge):
-    def __init__(self, id, url, publisher="conference"):
-        prefix = "🏛  Conference"
-        if publisher.lower() == "journal":
-            prefix = "📗  Journal"
-        elif publisher.lower() == "report":
-            prefix = "📖  Report"
-        super().__init__(
-            id,
-            "Conference",
-            f"https://img.shields.io/badge/{qs(prefix)}-{qs(id)}-green.svg",
-            url,
-        )
-
-
-class GitHub(Badge):
-    def __init__(self, repo, id="Code", stars=None, not_finished=False):
-        label = "GitHub"
-        if not_finished:
-            id = "Code (Comming Soon)"
-        self.stars = stars if stars is not None else DEFAULT_STARS
-        self.stars = self.stars and not not_finished
-        super().__init__(
-            id,
-            label,
-            f"https://img.shields.io/badge/{qs(id)}-{label}-181717.svg?logo=GitHub",
-            f"https://github.com/{repo}",
-        )
-        self.repo = repo
-
-    def to_markdown(self) -> str:
-        base = super().to_markdown()
-        return base + (
-            f"\n![GitHub Stars](https://img.shields.io/github/stars/{self.repo})"
-            if self.stars
-            else ""
-        )
-
-
-class HuggingFace(Badge):
-    def __init__(self, repo, id="HuggingFace", model=False, space=False, dataset=False):
-        super().__init__(id, "HuggingFace", None, None)
-        self.repo, self.model, self.space, self.dataset = repo, model, space, dataset
-
-    def to_markdown(self) -> str:
-        items = []
-        if self.model:
-            items.append(
-                f"[![HuggingFace Model](https://img.shields.io/badge/🤗-HuggingFace-FFD21E.svg)](https://huggingface.co/{self.repo})"
-            )
-        if self.space:
-            items.append(
-                f"[![HuggingFace Space](https://img.shields.io/badge/🤗-HuggingFace%20Space-FFD21E.svg)](https://huggingface.co/spaces/{self.repo})"
-            )
-        if self.dataset:
-            items.append(
-                f"[![HuggingFace Dataset](https://img.shields.io/badge/🤗-HuggingFace%20Dataset-FFD21E.svg)](https://huggingface.co/datasets/{self.repo})"
-            )
-        return "\n".join(items) if items else ""
-
-
-class ModelScope(Badge):
-    def __init__(self, repo, id="ModelScope", model=True, studio=False, dataset=False):
-        super().__init__(id, "ModelScope", None, None)
-        self.repo, self.model, self.studio, self.dataset = repo, model, studio, dataset
-
-    def to_markdown(self) -> str:
-        items = []
-        if self.model:
-            items.append(
-                f"[![ModelScope](https://img.shields.io/badge/👾-ModelScope-604DF4.svg)](https://modelscope.cn/models/{self.repo})"
-            )
-        if self.studio:
-            items.append(
-                f"[![ModelScope Studio](https://img.shields.io/badge/👾-ModelScope%20Studio-604DF4.svg)](https://modelscope.cn/studios/{self.repo})"
-            )
-        if self.dataset:
-            items.append(
-                f"[![ModelScope Dataset](https://img.shields.io/badge/👾-ModelScope%20Dataset-604DF4.svg)](https://modelscope.cn/datasets/{self.repo})"
-            )
-        return "\n".join(items) if items else ""
-
-
-def create_badge(badge_type: str, **kwargs) -> Badge:
-    badge_type = badge_type.lower()
-    mapping = {
-        "project": Project,
-        "arxiv": ArXiv,
-        "publish": Publish,
-        "github": GitHub,
-        "huggingface": HuggingFace,
-        "modelscope": ModelScope,
-    }
-    return mapping[badge_type](**kwargs) if badge_type in mapping else None
-
-
-# ----------------------------
-# 3. HTML Badge 生成器
-# ----------------------------
-def create_html_badge(badge_type, data):
-    url, icon, label = "", "", ""
-    badge_type = badge_type.lower()
-
-    if badge_type == "project":
-        url, label, icon = data.get("url", "#"), "Project", "fas fa-globe"
-    elif badge_type == "arxiv":
-        url, label, icon = (
-            f"https://arxiv.org/abs/{data.get('id', '')}",
-            "arXiv",
-            "fas fa-file-pdf",
-        )
-    elif badge_type == "publish":
-        url, label, icon = (
-            data.get("url", "#"),
-            data.get("id", "Conference"),
-            "fas fa-landmark",
-        )
-    elif badge_type == "huggingface":
-        repo = data.get("repo", "")
-        if data.get("model", False):
-            url = f"https://huggingface.co/{repo}"
-            label = "HuggingFace"
-            icon = "fas fa-face-smile"
-        elif data.get("space", False):
-            url = f"https://huggingface.co/spaces/{repo}"
-            label = "HuggingFace Space"
-            icon = "fas fa-face-smile"
-        elif data.get("dataset", False):
-            url = f"https://huggingface.co/datasets/{repo}"
-            label = "HuggingFace Dataset"
-            icon = "fas fa-face-smile"
-        else:
-            return ""  # 如果没有指定类型，不生成
-    elif badge_type == "modelscope":
-        repo = data.get("repo", "")
-        if data.get("model", False):
-            url = f"https://modelscope.cn/models/{repo}"
-            label = "ModelScope"
-            icon = "fas fa-cube"
-        elif data.get("studio", False):
-            url = f"https://modelscope.cn/studios/{repo}"
-            label = "ModelScope Studio"
-            icon = "fas fa-cube"
-        elif data.get("dataset", False):
-            url = f"https://modelscope.cn/datasets/{repo}"
-            label = "ModelScope Dataset"
-            icon = "fas fa-cube"
-        else:
-            return ""  # 如果没有指定类型，不生成
-
-    # --- GitHub 特殊处理 ---
-    elif badge_type == "github":
-        repo = data.get("repo", "")
-        url = f"https://github.com/{repo}"
-        label = "Code"
-
-        not_finished = data.get("not_finished", False)
-        if not_finished:
-            label = "Coming Soon"
-
-        show_stars = data.get("stars", DEFAULT_STARS)
-        # data-github-repo 属性是 JS 查找的关键
-        data_attr = (
-            f'data-github-repo="{repo}"' if (show_stars and not not_finished) else ""
-        )
-
-        # 结构：<a ... data-github-repo="xxx"> <i...> Code <span class="star-suffix" style="display:none"> ( <span class="star-count"></span> <i...> ) </span> </a>
-        html = (
-            f'<a href="{url}" target="_blank" class="badge badge-github" {data_attr}>'
-        )
-        html += f'<i class="fab fa-github"></i> {label}'
-
-        if show_stars and not not_finished:
-            html += '<span class="star-suffix" style="display:none"> (<span class="star-count"></span> <i class="fas fa-star"></i>)</span>'
-
-        html += "</a>"
-        return html
-
-    else:
+def link_url(link):
+    value = (link.get("url") or link.get("href") or "").strip()
+    if not value or value == "#" or re.search(r"[\x00-\x20\\]", value):
         return ""
+    parts = urlsplit(value)
+    if parts.scheme:
+        return value if parts.scheme in ("http", "https", "mailto", "tel") else ""
+    return "" if value.startswith("//") else value
 
-    return f'<a href="{url}" target="_blank" class="badge badge-{badge_type}"><i class="{icon}"></i> {label}</a>'
+
+def valid_links(links):
+    result = []
+    for link in links:
+        url = link_url(link)
+        label = link.get("label", "")
+        if not url or link.get("coming_soon") or link.get("status") == "coming_soon":
+            continue
+        if re.search(r"\bcomm?ing\s+soon\b", label, re.IGNORECASE):
+            continue
+        item = {"url": url, "label": label, "kind": link.get("kind", ""), "primary": bool(link.get("primary"))}
+        repo = link.get("repo") or ""
+        parts = urlsplit(url)
+        if not repo and item["kind"] == "github" and parts.scheme == "https" and parts.netloc.lower() == "github.com":
+            repo = parts.path.strip("/")
+        if re.fullmatch(REPO_PATTERN, repo, re.ASCII):
+            item["repo"] = repo
+        result.append(item)
+    return result
 
 
-# ----------------------------
-# 4. 生成器逻辑
-# ----------------------------
-def generate():
-    # Load Data
-    with open("profile/content.json", "r", encoding="utf-8") as f:
-        projects = json.load(f)
-    with open("profile/static.json", "r", encoding="utf-8") as f:
-        static = json.load(f)
+def canonical_url(project):
+    links = project["links"]
+    return next(
+        (link["url"] for link in links if link["kind"] == "project"),
+        next((link["url"] for link in links if link["primary"]), links[0]["url"] if links else ""),
+    )
 
-    langs = [("en", "index.html", "index.zh.html"),
-             ("zh", "index.zh.html", "index.html")]
 
-    # --- HTML 模板 ---
-    TEMPLATE = """<!DOCTYPE html>
-<html lang="{lang}">
+def jpeg_dimensions(file):
+    file.seek(2)
+    while True:
+        marker = file.read(1)
+        if marker != b"\xff":
+            return None
+        while marker == b"\xff":
+            marker = file.read(1)
+        if not marker or marker[0] in (0xD9, 0xDA):
+            return None
+        if marker[0] in (0x01, *range(0xD0, 0xD8)):
+            continue
+        length = struct.unpack(">H", file.read(2))[0]
+        if length < 2:
+            return None
+        if marker[0] in JPEG_SOF:
+            height, width = struct.unpack(">HH", file.read(5)[1:])
+            return width, height
+        file.seek(length - 2, 1)
+
+
+def webp_dimensions(file):
+    file.seek(12)
+    while chunk := file.read(8):
+        name, length = struct.unpack("<4sI", chunk)
+        if name == b"VP8X" and length >= 10:
+            data = file.read(10)
+            return int.from_bytes(data[4:7], "little") + 1, int.from_bytes(data[7:10], "little") + 1
+        if name == b"VP8L" and length >= 5:
+            signature, bits = struct.unpack("<BI", file.read(5))
+            if signature == 0x2F:
+                return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+        elif name == b"VP8 " and length >= 10:
+            data = file.read(10)
+            if data[3:6] == b"\x9d\x01\x2a":
+                width, height = struct.unpack("<HH", data[6:10])
+                return width & 0x3FFF, height & 0x3FFF
+        else:
+            file.seek(length + (length % 2), 1)
+            continue
+        return None
+    return None
+
+
+def svg_dimensions(file):
+    file.seek(0)
+    root = re.search(rb"<svg\b[^>]*>", file.read(16384))
+    if not root:
+        return None
+    attrs = dict(re.findall(rb"""\s([\w:-]+)\s*=\s*['"]([^'"]*)['"]""", root[0]))
+
+    def pixels(name):
+        match = re.fullmatch(rb"(\d+(?:\.\d+)?|\.\d+)(?:px)?", attrs.get(name, b"").strip())
+        return float(match[1]) if match else 0
+
+    width, height = pixels(b"width"), pixels(b"height")
+    view_box = re.split(rb"[\s,]+", attrs.get(b"viewBox", b"").strip())
+    if len(view_box) == 4:
+        intrinsic_width, intrinsic_height = map(float, view_box[2:])
+        if intrinsic_width > 0 and intrinsic_height > 0:
+            if not (width or height):
+                width, height = intrinsic_width, intrinsic_height
+            elif not width:
+                width = height * intrinsic_width / intrinsic_height
+            elif not height:
+                height = width * intrinsic_height / intrinsic_width
+    return round(width), round(height)
+
+
+def image_dimensions(root, src, fallback):
+    url = urlsplit(src)
+    if url.scheme or url.netloc or not url.path:
+        return fallback
+    path = root / unquote(url.path).lstrip("/")
+    try:
+        with path.open("rb") as file:
+            header = file.read(24)
+            dimensions = None
+            if header.startswith(b"\x89PNG\r\n\x1a\n") and header[12:16] == b"IHDR":
+                dimensions = struct.unpack(">II", header[16:24])
+            elif header.startswith(b"\xff\xd8"):
+                dimensions = jpeg_dimensions(file)
+            elif header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+                dimensions = webp_dimensions(file)
+            elif path.suffix.lower() == ".svg":
+                dimensions = svg_dimensions(file)
+    except (OSError, struct.error, ValueError, OverflowError):
+        return fallback
+    return dimensions if dimensions and min(dimensions) > 0 else fallback
+
+
+def image(root, src, alt, fallback=POSTER_SIZE, *, css="", attrs="", eager=False):
+    width, height = image_dimensions(root, src, fallback)
+    class_attr = f' class="{css}"' if css else ""
+    loading = "" if eager else ' loading="lazy"'
+    return (
+        f'<img{class_attr} src="{escape(src)}" alt="{escape(alt)}" '
+        f'width="{width}" height="{height}"{loading} decoding="async"{attrs}>'
+    )
+
+
+def heading_lines(data, default="", stem="heading"):
+    for prefix in dict.fromkeys((stem, "heading", "title")):
+        first = data.get(f"{prefix}_line1")
+        if first:
+            return [part for part in (first, data.get(f"{prefix}_line2")) if part]
+    return str(data.get(stem) or data.get("heading") or data.get("title") or default).splitlines()
+
+
+def heading(tag, lines, attrs=""):
+    return f"<{tag}{attrs}>{escape(' '.join(lines))}</{tag}>"
+
+
+def anchor(link, css="", *, attrs="", arrow=""):
+    url = link_url(link)
+    if not url:
+        return ""
+    class_attr = f' class="{css}"' if css else ""
+    repo = link.get("repo")
+    stars = ""
+    if repo:
+        attrs += f' data-github-repo="{escape(repo)}"'
+        stars = '<span class="star-wrap" hidden> · <span class="star-count"></span></span>'
+    label = escape(link["label"])
+    cue = f' <span aria-hidden="true">{arrow}</span>' if arrow and not label.endswith(arrow) else ""
+    return f'<a{class_attr} href="{escape(url)}"{attrs}>{label}{cue}{stars}</a>'
+
+
+def render_header(root, nav, cta):
+    brand = image(root, BRAND + "fantasy-lockup-compact-dark.svg", TEAM, (1080, 260), eager=True)
+    nav_links = "\n".join(anchor(link) for link in nav)
+    return f"""<header class="site-header">
+  <div class="wrap header-row">
+    <a class="site-brand" href="#top">{brand}</a>
+    <div class="header-actions">
+      <nav class="primary-nav" aria-label="Main navigation">{nav_links}</nav>
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+      {anchor(cta, "header-github text-link")}
+    </div>
+  </div>
+  <nav class="wrap nav-drawer" id="mobile-nav" data-nav-drawer aria-label="Mobile navigation" hidden>{nav_links}</nav>
+  <noscript><nav class="wrap static-nav" aria-label="Mobile navigation">{nav_links}</nav></noscript>
+</header>"""
+
+
+def render_hero(root, hero):
+    mark = image(root, BRAND + "fantasy-logo-color.svg", "", (512, 512), css="hero-mark", eager=True)
+    feature = hero["feature"]
+    title = escape(feature["title"])
+    poster = image(root, feature["image"], feature["alt"], eager=True, attrs=' fetchpriority="high" data-feature-poster')
+    watch = escape(feature["watch_url"])
+    project = escape(feature["project_url"])
+    fallback = escape(feature.get("video_fallback", ""))
+    return f"""<section id="top" class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="hero-identity">
+      {mark}
+      {heading('h1', heading_lines(hero, TEAM), ' id="hero-title"')}
+    </div>
+    <div class="hero-lead">
+      <p>{escape(hero['intro'])}</p>
+      <div class="hero-actions">
+        {anchor(hero['cta'], 'text-link')}
+        {anchor(hero['join'], 'hero-join', arrow='↓')}
+      </div>
+    </div>
+    <figure class="hero-feature" aria-labelledby="feature-title">
+      <div class="feature-media" data-feature-media data-video-url="{escape(feature['video_url'])}" data-video-fallback="{fallback}">
+        {poster}
+        <video controls playsinline preload="none" poster="{escape(feature['image'])}" aria-label="{title} Incendio demo" data-feature-video hidden></video>
+      </div>
+      <figcaption class="feature-caption">
+        <h2 id="feature-title">{title}</h2>
+        <p>{escape(feature['description'])}</p>
+        <div class="feature-actions">
+          <button type="button" class="button" data-feature-play hidden>Play demo</button>
+          <a class="button" href="{watch}" data-feature-watch>Watch demo <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="{project}">Project page</a>
+        </div>
+        <p class="meta feature-error" data-feature-error role="status" hidden>Playback is unavailable here. <a class="text-link" href="{watch}">Watch on the project site</a>.</p>
+      </figcaption>
+    </figure>
+  </div>
+</section>"""
+
+
+def render_vision(root, vision):
+    pillars = []
+    for pillar in vision["pillars"]:
+        works = pillar.get("works", "")
+        if isinstance(works, list):
+            works = ", ".join(works)
+        works_line = f'<span class="meta pillar-works">{escape(works)}</span>' if works else ""
+        pillars.append(f"""<li data-reveal>
+        <a class="pillar-row" href="#research" data-axis-jump="{escape(pillar['filter'])}">
+          <h3>{escape(pillar['name'])}</h3>
+          <div><p>{escape(pillar['summary'])}</p>{works_line}</div>
+          <span class="pillar-action" aria-hidden="true">↗</span>
+        </a>
+      </li>""")
+    rows = "\n      ".join(pillars)
+    return f"""<section id="vision" class="chapter" aria-labelledby="vision-title">
+  <div class="wrap grid-12 vision-grid">
+    <div class="vision-intro">
+      {heading('h2', heading_lines(vision), ' id="vision-title" data-reveal')}
+      <p class="vision-statement" data-reveal>{escape(vision['statement'])}</p>
+    </div>
+    <ul class="vision-pillars">
+      {rows}
+    </ul>
+  </div>
+</section>"""
+
+
+def render_flagships(root, flagships, projects):
+    by_id = {project["id"]: project for project in projects}
+    entries = []
+    for item in flagships["items"]:
+        project = by_id[item["project_id"]]
+        title = escape(project["title"])
+        heading_id = "selected-" + escape(project["id"])
+        still = image(root, project["cover"], project["cover_alt"], attrs=" data-media-motion")
+        entries.append(f"""<article class="selected-project">
+      <a class="project-entry" href="{escape(canonical_url(project))}" aria-labelledby="{heading_id} {heading_id}-link">
+        <div class="project-visual" data-reveal>{still}</div>
+        <div class="project-copy" data-reveal>
+          <div><h3 id="{heading_id}">{title}</h3><p class="meta">{escape(project['venue'])}</p></div>
+          <div>
+            <p>{escape(item['summary'])}</p>
+            <span id="{heading_id}-link" class="project-page-link">Project page <span aria-hidden="true">↗</span></span>
+          </div>
+        </div>
+      </a>
+    </article>""")
+    wall = "\n    ".join(entries)
+    return f"""<section id="flagships" class="chapter" aria-labelledby="flagships-title">
+  <div class="wrap">
+    <div class="section-head">
+    {heading('h2', heading_lines(flagships), ' id="flagships-title" data-reveal')}
+      <a class="text-link" href="#research" data-reveal>All research</a>
+    </div>
+    <div class="selected-projects">
+    {wall}
+    </div>
+  </div>
+</section>"""
+
+
+def render_stage(root, project):
+    still = image(root, project["cover"], project["cover_alt"], css="stage-poster", attrs=" data-stage-poster")
+    note = project.get("highlight_note") or ""
+    highlight = anchor({"label": note, "href": project.get("highlight_url")}, "text-link") or escape(note)
+    note_hidden = "" if note else " hidden"
+    watch = escape(canonical_url(project))
+    links = "\n        ".join(anchor(link, "button" if link["primary"] else "text-link") for link in project["links"])
+    return f"""<div class="research-stage-col">
+  <div class="stage-panel" id="research-stage" data-stage data-reveal tabindex="-1" role="region" aria-labelledby="stage-title">
+    <div class="stage-media">
+      <video class="stage-video" data-stage-video preload="none" playsinline poster="{escape(project['poster'])}" tabindex="-1" aria-hidden="true" aria-label="{escape(project['title'])} demo" hidden></video>
+      {still}
+      <div class="stage-embed" data-stage-embed hidden></div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-heading">
+        <div>
+          <h3 id="stage-title" data-stage-title>{escape(project['title'])}</h3>
+          <span class="meta stage-venue" data-stage-venue>{escape(project['venue'])}</span>
+        </div>
+        <button type="button" class="button stage-play" data-stage-play hidden>
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 2v12l10-6z"/></svg>
+          Play demo
+        </button>
+        <a class="button stage-play" data-stage-watch href="{watch}">Watch on project site <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="meta stage-highlight" data-stage-highlight{note_hidden}>{highlight}</p>
+      <p class="stage-intro" data-stage-intro>{escape(project['intro'])}</p>
+      <p class="stage-error" data-stage-error role="status" hidden>The demo could not play here. <a class="text-link" href="{watch}">Open the project site</a></p>
+      <div class="stage-links" data-stage-links>
+        {links}
+      </div>
+    </div>
+  </div>
+</div>"""
+
+
+def render_research(root, research, projects):
+    tabs = "\n".join(
+        f'<button type="button" data-filter-btn="{escape(item["id"])}" aria-pressed="{str(item["id"] == "all").lower()}" aria-controls="family-index">{escape(item["label"])}</button>'
+        for item in research["filters"]
+    )
+    index_items = []
+    archive_items = []
+    for position, project in enumerate(projects):
+        selected = position == 0
+        index_items.append(f"""<li class="project-option" role="option" data-project-item data-project-id="{escape(project['id'])}" data-axis="{escape(project['axis'])}" aria-selected="{str(selected).lower()}" tabindex="{0 if selected else -1}" data-reveal>
+          <span class="project-name">{escape(project['title'])}</span><span class="meta">{escape(project['venue'])}</span>
+        </li>""")
+        archive_link = anchor({"label": project["title"], "href": canonical_url(project)})
+        archive_items.append(f"<li>{archive_link or escape(project['title'])}</li>")
+    index_markup = "\n        ".join(index_items)
+    archive_markup = "\n          ".join(archive_items)
+    return f"""<section id="research" class="chapter" aria-labelledby="research-title">
+  <div class="wrap">
+    <div class="research-workbench">
+      <div class="research-head">
+        {heading('h2', heading_lines(research), ' id="research-title" data-reveal')}
+        <p data-reveal>Explore all {len(projects)} projects, with demos, papers, models, and code.</p>
+        <div class="filter-tabs" role="group" aria-label="Filter projects by research axis" data-reveal>{tabs}</div>
+        <p class="sr-only" aria-live="polite" data-filter-status>{len(projects)} projects</p>
+      </div>
+      <div class="research-list-wrap" data-reveal>
+        <ul class="project-index" id="family-index" role="listbox" aria-label="Research projects">
+        {index_markup}
+        </ul>
+        <noscript><ul class="archive-list" aria-label="Project links">
+          {archive_markup}
+        </ul></noscript>
+      </div>
+      {render_stage(root, projects[0])}
+    </div>
+  </div>
+</section>"""
+
+
+def date_markup(value):
+    months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+    match = re.fullmatch(r"([A-Z][a-z]{2}) (\d{4})", value)
+    stamp = value if re.fullmatch(r"\d{4}(?:-\d{2}(?:-\d{2})?)?", value) else ""
+    if match and match[1] in months:
+        stamp = f"{match[2]}-{months.index(match[1]) + 1:02d}"
+    if stamp:
+        return f'<time class="meta" datetime="{stamp}">{escape(value)}</time>'
+    return f'<span class="meta">{escape(value)}</span>'
+
+
+def render_milestones(root, milestones):
+    rows = []
+    for item in milestones["items"]:
+        description = item.get("detail") or ""
+        detail = f'<p class="milestone-detail">{escape(description)}</p>' if description else ""
+        url = link_url(item)
+        link = anchor({"label": item["title"], "href": url}, "milestone-link text-link", arrow="↗")
+        rows.append(f"""<li class="milestone-row">
+        {date_markup(item['date'])}
+        <div>{link}{detail}</div>
+      </li>""")
+    recent, archive = ("\n      ".join(group) for group in (rows[:3], rows[3:]))
+    return f"""<section id="milestones" class="chapter milestones" aria-labelledby="milestones-title">
+  <div class="wrap grid-12 milestones-grid">
+    {heading('h2', heading_lines(milestones), ' id="milestones-title" data-reveal')}
+    <div class="milestones-table" data-reveal>
+      <ol class="milestones-list" aria-label="Recent updates">
+        {recent}
+      </ol>
+      <details class="milestones-archive">
+        <summary>Earlier updates</summary>
+        <ol class="milestones-list" aria-label="Earlier updates">
+        {archive}
+        </ol>
+      </details>
+    </div>
+  </div>
+</section>"""
+
+
+def render_closing(root, cta):
+    mark = image(root, BRAND + "fantasy-logo-color.svg", "", (512, 512), css="closing-mark", attrs=" data-reveal")
+    links = "\n".join(
+        anchor(link, "text-link", arrow="↗" if link.get("external") else "")
+        for link in cta.get("secondary_links", []) if link_url(link)
+    )
+    actions = f'\n      <div class="closing-links" data-reveal>{links}</div>' if links else ""
+    return f"""<section id="join-us" class="chapter closing" aria-labelledby="closing-title">
+  <div class="wrap grid-12 closing-content">
+    <div class="closing-copy">
+      {heading('h2', heading_lines(cta), ' id="closing-title" data-reveal')}
+      <p data-reveal>{escape(cta['body'])}</p>
+      {anchor(cta['button'], 'button', attrs=' data-reveal')}{actions}
+    </div>
+    {mark}
+  </div>
+</section>"""
+
+
+def render_footer(footer):
+    portals = "\n".join(
+        f"<li>{anchor(link)}</li>" for link in footer["portals"] if link_url(link)
+    )
+    columns = []
+    for column in footer["columns"]:
+        links = "\n".join(f"<li>{anchor(link)}</li>" for link in column["links"] if link_url(link))
+        columns.append(f'<div data-reveal><p>{escape(column["title"])}</p><ul>{links}</ul></div>')
+    columns_markup = "\n".join(columns)
+    back = footer.get("back_to_top") or "Back to top"
+    if isinstance(back, str):
+        back = {"label": back, "href": "#top"}
+    return f"""<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-main">
+      <div class="footer-platforms" data-reveal>
+        <p>Open source</p>
+        <ul class="footer-portals">{portals}</ul>
+      </div>
+      <nav class="footer-columns" aria-label="Footer navigation">{columns_markup}</nav>
+    </div>
+    <p class="footer-lockup" data-reveal>{escape(TEAM)}</p>
+    <div class="footer-bottom meta" data-reveal>
+      <p>{escape(footer['legal'])}</p>
+      {anchor(back, 'text-link', arrow='↑')}
+    </div>
+  </div>
+</footer>"""
+
+
+def render_home(root, static, projects):
+    site = static["site"]
+    title = escape(site.get("title") or TEAM)
+    description = escape(site["description"])
+    url = site.get("url") or site.get("canonical_url") or SITE_URL
+    share_image = escape(urljoin(url, site.get("og_image") or static["hero"]["feature"]["image"]))
+    sections = "\n".join((
+        render_hero(root, static["hero"]),
+        render_vision(root, static["vision"]),
+        render_flagships(root, static["flagships"], projects),
+        render_research(root, static["research"], projects),
+        render_milestones(root, static["milestones"]),
+        render_closing(root, static["cta"]),
+    ))
+    data = json.dumps(projects, ensure_ascii=False).replace("</", r"<\/")
+    return f"""<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{title} - {subtitle}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Space+Grotesk:wght@300;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090710">
+  <title>{title}</title>
+  <meta name="description" content="{description}">
+  <link rel="canonical" href="{escape(url)}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{title}">
+  <meta property="og:description" content="{description}">
+  <meta property="og:url" content="{escape(url)}">
+  <meta property="og:image" content="{share_image}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{title}">
+  <meta name="twitter:description" content="{description}">
+  <meta name="twitter:image" content="{share_image}">
+  <link rel="icon" href="{BRAND}favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="{BRAND}favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{BRAND}apple-touch-icon-180.png" sizes="180x180">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add('js')</script>
+  <script src="assets/vendor/hls.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js" defer></script>
+  <script src="script.js" defer></script>
 </head>
 <body>
-    <div class="ambient-light one"></div>
-    <div class="ambient-light two"></div>
-    <div class="grid-overlay"></div>
-
-    <nav>
-        <div class="logo">{title}</div>
-        <div class="nav-links">
-            <a href="#overview">{nav_home}</a>
-            <a href="https://github.com/Fantasy-AMAP/">{nav_projects}</a>
-            <a href="#news">{nav_news}</a>
-            <a href="{lang_link}" class="lang-btn">{lang_btn}</a>
-        </div>
-    </nav>
-
-    <header class="hero">
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
-    </header>
-
-    <main class="container">
-        <!-- overview Section -->
-        <section id="overview" class="overview">
-            <h2 class="section-title"><i class="fas fa-lightbulb"></i> {philo_title}</h2>
-            <div class="text-content">
-                {philo_content}
-            </div>
-        </section>
-        
-        <!-- News Section -->
-        <section id="news" class="news-section">
-            <h2 class="section-title"><i class="fas fa-bolt"></i> {news_title}</h2>
-            <div class="news-list">
-                {news_html}
-            </div>
-        </section>
-
-        <!-- Projects Section -->
-        <section id="projects">
-            {projects_html}
-        </section>
-    </main>
-
-    <footer>
-        <p>{footer}</p>
-    </footer>
-    <script src="script.js"></script>
+<a class="skip-link" href="#main">Skip to content</a>
+{render_header(root, static['nav'], static['nav_cta'])}
+<main id="main" tabindex="-1">
+{sections}
+</main>
+{render_footer(static['footer'])}
+<script id="family-projects-data" type="application/json">{data}</script>
 </body>
-</html>"""
-
-    for lang, filename, target_link in langs:
-        s = static[lang]
-
-        # 1. Generate Projects HTML
-        projects_html = ""
-        badge_order = ["publish", "project", "arxiv", "github", "huggingface", "modelscope"]
-
-        for p in projects:
-            desc = p["intro_zh"] if lang == "zh" else p["intro"]
-            
-            # Generate badges HTML
-            badges_html = ""
-            for b_type in badge_order:
-                if b_type in p:
-                    # Special handling for HuggingFace and ModelScope (multiple badges possible)
-                    if b_type == "huggingface":
-                        hf_data = p[b_type]
-                        if hf_data.get("model", False):
-                            badge_html = create_html_badge(b_type, {"repo": hf_data["repo"], "model": True})
-                            if badge_html:
-                                badges_html += badge_html + " "
-                        if hf_data.get("space", False):
-                            badge_html = create_html_badge(b_type, {"repo": hf_data["repo"], "space": True})
-                            if badge_html:
-                                badges_html += badge_html + " "
-                        if hf_data.get("dataset", False):
-                            badge_html = create_html_badge(b_type, {"repo": hf_data["repo"], "dataset": True})
-                            if badge_html:
-                                badges_html += badge_html + " "
-                    elif b_type == "modelscope":
-                        ms_data = p[b_type]
-                        if ms_data.get("model", False):
-                            badge_html = create_html_badge(b_type, {"repo": ms_data["repo"], "model": True})
-                            if badge_html:
-                                badges_html += badge_html + " "
-                        if ms_data.get("studio", False):
-                            badge_html = create_html_badge(b_type, {"repo": ms_data["repo"], "studio": True})
-                            if badge_html:
-                                badges_html += badge_html + " "
-                        if ms_data.get("dataset", False):
-                            badge_html = create_html_badge(b_type, {"repo": ms_data["repo"], "dataset": True})
-                            if badge_html:
-                                badges_html += badge_html + " "
-                    else:
-                        badge_html = create_html_badge(b_type, p[b_type])
-                        if badge_html:
-                            badges_html += badge_html + " "
-
-            # Video Embed
-            video_html = ""
-            if "video_url" in p and p["video_url"]:
-                video_url = p["video_url"]
-                # 判断是否是 YouTube 视频
-                is_youtube = "youtube.com/embed" in video_url or "youtu.be" in video_url
-                
-                if is_youtube:
-                    # YouTube 视频使用标准 iframe 格式
-                    # 从 URL 中提取视频 ID（如果还没有 embed 格式，需要转换）
-                    if "youtube.com/embed/" in video_url:
-                        video_id = video_url.split("youtube.com/embed/")[1].split("?")[0]
-                    elif "youtu.be/" in video_url:
-                        video_id = video_url.split("youtu.be/")[1].split("?")[0]
-                    else:
-                        video_id = video_url
-                    
-                    embed_url = f"https://www.youtube.com/embed/{video_id}"
-                    video_title = p.get("title", "Video")
-                    
-                    video_html = f"""
-                <div class="video-container">
-                    <iframe width="922" height="519" src="{embed_url}" title="{video_title}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-                </div>
-                """
-                else:
-                    # 非 YouTube 视频（如 MP4）使用 video 标签
-                    video_html = f"""
-                <div class="video-container">
-                    <video controls style="width: 100%; height: 100%;">
-                        <source src="{video_url}" type="video/mp4">
-                        Your browser does not support the video tag.
-                    </video>
-                </div>
-                """
-            else:
-                # Placeholder if no video
-                video_html = f"""
-                <div class="video-container">
-                    <span class="video-placeholder-text">VIDEO PREVIEW: {p['title']}</span>
-                </div>
-                """
-
-            projects_html += f"""
-            <article class="project-card">
-                {video_html}
-                <div class="card-content">
-                    <div class="project-header">
-                        <div class="project-title">{p['title']}</div>
-                        <div class="project-badges">{badges_html}</div>
-                    </div>
-                    <div class="project-desc">{desc}</div>
-                </div>
-            </article>
-            """
-
-        # 2. Generate News HTML
-        news_html = ""
-        for item in s["news"]["items"]:
-            news_html += f'<div class="news-item"><div class="news-text">{item}</div></div>'
-
-        # 3. Fill Template
-        html = TEMPLATE.format(
-            lang=lang,
-            title=s["title"],
-            subtitle=s["subtitle"],
-            nav_home=s["nav"]["home"],
-            nav_projects=s["nav"]["projects"],
-            nav_news=s["nav"]["news"],
-            lang_btn=s["nav"]["lang_btn"],
-            lang_link=target_link,
-            philo_title=s["overview"]["title"],
-            philo_content=s["overview"]["content"],
-            projects_html=projects_html,
-            news_title=s["news"]["title"],
-            news_html=news_html,
-            footer=s["footer"]
-        )
-
-        with open(filename, "w", encoding="utf-8") as f:
-            f.write(html)
-        print(f"✅ Generated {filename}", flush=True)
-
-    # 4. Generate README.md
-    readme_content = f"""# Fantasy AIGC Family
-
-Fantasy AIGC Family is an open-source initiative exploring Human-centric AI, World Modeling, and Human-World Interaction, aiming to bridge perception, understanding, and generation in the real and digital worlds.
-
-## 🔥🔥🔥 News!!
-"""
-    # Add news items from static.json (English version)
-    news_items = static["en"]["news"]["items"]
-    for item in news_items:
-        # Convert HTML links to Markdown format
-        item_md = item
-        item_md = re.sub(r"<a href='([^']+)'><strong>([^<]+)</strong></a>", r'[\2](\1)', item_md)
-        item_md = re.sub(r"<a href='([^']+)'>([^<]+)</a>", r'[\2](\1)', item_md)
-        item_md = re.sub(r'<strong>([^<]+)</strong>', r'**\1**', item_md)
-        item_md = re.sub(r'<a href="([^"]+)"[^>]*>([^<]+)</a>', r'[\2](\1)', item_md)
-        readme_content += f"* {item_md}\n"
-
-    readme_content += "\n## ✨✨✨ Members\n\n"
-
-    # Add projects from content.json
-    badge_order = ["publish", "project", "arxiv", "github", "huggingface", "modelscope"]
-    
-    for p in projects:
-        title = p["title"]
-        intro = p["intro"]
-        
-        readme_content += f"### {title}\n\n"
-        
-        # Add badges
-        for b_type in badge_order:
-            if b_type in p:
-                badge_obj = create_badge(b_type, **p[b_type])
-                if badge_obj:
-                    badge_md = badge_obj.to_markdown()
-                    if badge_md:
-                        readme_content += badge_md + "\n"
-        
-        # Add description
-        readme_content += f"\n{intro}\n"
-        readme_content += "<br><br>\n\n"
-
-    readme_content += """## 🌟🌟🌟 Our wishes.
-1. **Giving Back to the Community**: In our daily work, we benefit immensely from the resources, expertise, and support of the open source community, and we aim to give back by making our own projects open source.
-2. **Attracting More Contributors**: By open sourcing our code, we invite developers worldwide to collaborate—making our models smarter, our engineering more robust, and extending benefits to even more users.
-3. **Building an Open Ecosystem**: We believe that open source brings together diverse expertise to create a collaborative innovation platform—driving technological progress, industry growth, and broader societal impact.
+</html>
 """
 
-    with open("profile/README.md", "w", encoding="utf-8") as f:
-        f.write(readme_content)
-    print(f"✅ Generated profile/README.md", flush=True)
+
+REDIRECT = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0; url=./">
+  <link rel="canonical" href="./">
+  <link rel="stylesheet" href="style.css">
+  <title>Fantasy AIGC Team</title>
+</head>
+<body class="redirect-page">
+  <main class="wrap"><a class="button" href="./">Fantasy AIGC Team homepage</a></main>
+</body>
+</html>
+"""
+
+
+def markdown_text(value):
+    return re.sub(r"([\\\x60*_{}\[\]<>!])", r"\\\1", value)
+
+
+def markdown_link(label, url):
+    label = markdown_text(label)
+    return f"[{label}](<{quote(url, safe=':/?&=%#@+;,$~[]!()*-')}>)" if url else label
+
+
+def render_readme(static, projects):
+    site = static["site"]
+    vision = static["vision"]
+    cta = static["cta"]
+    lines = [
+        f"# {markdown_text(site.get('title') or TEAM)}", "",
+        markdown_text(site["description"]), "",
+        markdown_link("Team website", site.get("url") or site.get("canonical_url") or SITE_URL), "",
+        "## Join Us", "", markdown_text(cta["body"]), "",
+    ]
+    contacts = [
+        markdown_link(link["label"], url)
+        for link in cta.get("secondary_links", []) if (url := link_url(link))
+    ]
+    if contacts:
+        lines.extend((" · ".join(contacts), ""))
+    lines.extend([
+        "## Research vision", "", markdown_text(vision["statement"]), "",
+    ])
+    for pillar in vision["pillars"]:
+        works = pillar.get("works") or ""
+        if isinstance(works, list):
+            works = ", ".join(works)
+        row = f"- **{markdown_text(pillar['name'])}** · {markdown_text(pillar['summary'])}"
+        lines.append(f"{row} ({markdown_text(works)})" if works else row)
+    lines.extend(("", "## Research milestones", ""))
+    for item in static["milestones"]["items"]:
+        lines.append(f"- **{markdown_text(item['date'])}** · {markdown_link(item['title'], link_url(item))}")
+        if item.get("detail"):
+            lines.append(f"  {markdown_text(item['detail'])}")
+    lines.extend(("", "## Fantasy AIGC Family", ""))
+    for project in projects:
+        lines.extend((
+            f"### {markdown_text(project['title'])}", "",
+            f"**{markdown_text(project['venue'])}** · {markdown_text(project['axis_label'])}", "",
+        ))
+        if project.get("highlight_note"):
+            lines.extend((markdown_link(project["highlight_note"], project.get("highlight_url")), ""))
+        lines.extend((markdown_text(project["intro"]), ""))
+        if project["links"]:
+            lines.extend((" · ".join(markdown_link(link["label"], link["url"]) for link in project["links"]), ""))
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT, help="Directory containing profile data and assets")
+    root = parser.parse_args().root.resolve()
+    profile = root / "profile"
+    static = json.loads((profile / "static.json").read_text(encoding="utf-8"))
+    projects = json.loads((profile / "content.json").read_text(encoding="utf-8"))
+    for project in projects:
+        project["links"] = valid_links(project["links"])
+        project.setdefault("cover", project["poster"])
+        project.setdefault("cover_alt", project["poster_alt"])
+        project["cover_size"] = image_dimensions(root, project["cover"], POSTER_SIZE)
+    outputs = (
+        (root / "index.html", render_home(root, static, projects)),
+        (root / "index.zh.html", REDIRECT),
+        (profile / "README.md", render_readme(static, projects)),
+    )
+    for path, content in outputs:
+        path.write_text(content, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    generate()
+    main()
