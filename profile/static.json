@@ -6,24 +6,20 @@
   },
   "nav": [
     {
-      "label": "Vision",
-      "href": "#vision"
-    },
-    {
       "label": "Highlights",
       "href": "#flagships"
     },
     {
-      "label": "Research",
+      "label": "Vision",
+      "href": "#vision"
+    },
+    {
+      "label": "Library",
       "href": "#research"
     },
     {
       "label": "Updates",
       "href": "#milestones"
-    },
-    {
-      "label": "Join Us",
-      "href": "#join-us"
     }
   ],
   "nav_cta": {
@@ -31,8 +27,8 @@
     "href": "https://github.com/Fantasy-AMAP"
   },
   "hero": {
-    "heading": "Fantasy\nAIGC Team",
-    "intro": "Toward a unified generative model of people, worlds, and the interactions that shape both.",
+    "heading": "Fantasy AIGC Team",
+    "intro": "We build generative models of people, worlds, and the interactions between them.",
     "cta": {
       "label": "Explore research",
       "href": "#research"
@@ -41,20 +37,8 @@
       "label": "Join us",
       "href": "#join-us"
     },
-    "feature": {
-      "status": "Latest release",
-      "title": "ABot-World-0.5",
-      "description": "Our interactive world models generate video in response to your actions. With more interaction data and greater model capacity, they better preserve the physical effects of each action as the scene unfolds.",
-      "scenes": [
-        { "name": "Sorting blocks", "start": 0 },
-        { "name": "Folding laundry", "start": 3.5 },
-        { "name": "Crossing the street", "start": 6.292 }
-      ],
-      "image": "assets/media/abot-world-preview.webp",
-      "alt": "ABot-World-0.5 model outputs show robot manipulation and outdoor navigation.",
-      "video_url": "assets/media/abot-world-preview.mp4",
-      "project_url": "https://amap-cvlab.github.io/ABot-World/"
-    }
+    "artwork": "assets/media/fantasy-horizon.webp",
+    "watch": "Watch videos"
   },
   "vision": {
     "heading": "Research vision",
@@ -64,19 +48,22 @@
         "name": "World",
         "summary": "Generate explorable scenes that preserve geometry and state as time and viewpoint change.",
         "works": "ABot-World, FantasyWorld, LongForcing",
-        "filter": "world"
+        "filter": "world",
+        "image": "assets/media/hero-world.png"
       },
       {
         "name": "Interaction",
         "summary": "Study how actions change a scene and how an agent uses what it sees to decide where to move.",
         "works": "FantasyVLN, OneLA, FantasyHSI",
-        "filter": "interaction"
+        "filter": "interaction",
+        "image": "assets/media/hero-interaction.jpg"
       },
       {
         "name": "Human",
         "summary": "Animate faces and bodies from audio or motion controls while preserving identity.",
         "works": "FantasyTalking, FantasyTalking2, FantasyPortrait, FantasyID",
-        "filter": "human"
+        "filter": "human",
+        "image": "assets/media/hero-human.jpg"
       }
     ]
   },
@@ -84,20 +71,44 @@
     "heading": "Selected projects",
     "items": [
       {
-        "project_id": "abot_world_0",
-        "summary": "An interactive world model that runs on a single desktop GPU. Keyboard input steers the generated scene as it unfolds, and a public 24-hour rollout shows one continuous run."
+        "project_id": "abot_world_0_5",
+        "duration": "2:32",
+        "status": "Latest release",
+        "caption": "Interactive physical simulation",
+        "summary": "ABot-World-0.5 generates video in response to actions and text prompts. Its simulated worlds let people steer a scene and robots practice tasks such as folding a shirt.",
+        "scenes": [
+          { "name": "Introduction", "start": 0 },
+          { "name": "Physical interaction", "start": 41 },
+          { "name": "Prompt control", "start": 74 },
+          { "name": "Robot skills", "start": 118 }
+        ]
       },
       {
         "project_id": "fantasy_world",
-        "summary": "Predicts video and 3D geometry together in one pass. The joint prediction helps keep the scene’s structure consistent as the camera changes viewpoint."
-      },
-      {
-        "project_id": "fantasy_vln",
-        "summary": "Learns to navigate by reasoning through instructions and imagined views during training. At runtime, it turns instructions and camera views directly into actions to keep navigation fast."
+        "duration": "1:30",
+        "caption": "Joint video and 3D generation",
+        "summary": "FantasyWorld predicts video and 3D geometry together in one pass. The joint prediction helps keep the scene’s structure consistent as the camera moves.",
+        "scenes": [
+          { "name": "Overview", "start": 0 },
+          { "name": "Architecture", "start": 16 },
+          { "name": "Video & 3D", "start": 37 },
+          { "name": "Interactive world", "start": 73 }
+        ]
       },
       {
         "project_id": "fantasy_talking",
-        "summary": "Animates a still portrait from speech. It aligns lip motion with audio and coordinates expressions and body gestures across the shot."
+        "thumbnail": "assets/media/fantasy-talking-title.webp",
+        "duration": "2:03",
+        "caption": "Audio-driven portrait animation",
+        "summary": "FantasyTalking animates a still portrait from speech. It aligns lip movements with the audio and coordinates facial expressions and body gestures across the shot.",
+        "scenes": [
+          { "name": "Portraits", "start": 0 },
+          { "name": "Characters", "start": 37 },
+          { "name": "Method", "start": 45 },
+          { "name": "Motion control", "start": 59 },
+          { "name": "Comparisons", "start": 68 },
+          { "name": "Open source", "start": 105 }
+        ]
       }
     ]
   },
@@ -128,7 +139,7 @@
       {
         "date": "Dec 2026",
         "title": "ABot-World-0.5 report",
-        "detail": "We announced the technical report on December 4.",
+        "detail": "Our December 4 report examines how scaling interaction data and model size affects physical consistency in generated worlds.",
         "url": "https://arxiv.org/abs/2612.05986",
         "link_label": "Technical Report"
       },
@@ -199,7 +210,7 @@
   },
   "cta": {
     "heading": "Join the team",
-    "body": "We’re looking for research scientists, engineers, and interns working on world models, video generation, Physical AI, or AI creativity.",
+    "body": "We’re hiring research scientists, engineers, and interns in world models, video generation, Physical AI, and AI creativity. If you’d like to join us, just send your CV to Frank Jiang.",
     "button": {
       "label": "Email your CV",
       "href": "mailto:frank.jf@alibaba-inc.com?subject=Application%20-%20Fantasy%20AIGC%20Team"
@@ -240,15 +251,15 @@
         "title": "Research",
         "links": [
           {
-            "label": "Vision",
-            "href": "#vision"
-          },
-          {
             "label": "Highlights",
             "href": "#flagships"
           },
           {
-            "label": "Research",
+            "label": "Vision",
+            "href": "#vision"
+          },
+          {
+            "label": "Library",
             "href": "#research"
           },
           {
@@ -256,13 +267,13 @@
             "href": "#milestones"
           },
           {
-            "label": "Join Us",
+            "label": "Join us",
             "href": "#join-us"
           }
         ]
       },
       {
-        "title": "Flagships",
+        "title": "Highlights",
         "links": [
           {
             "label": "ABot-World-0.5",
@@ -305,6 +316,10 @@
       }
     ],
     "legal": "© 2026 Fantasy AIGC Team · Alibaba AMAP CV Lab",
+    "visitor_map": {
+      "url": "https://mapmyvisitors.com/web/1ca1x",
+      "counter": "https://mapmyvisitors.com/map.png?d=DCCk9REZbfpow_i4MGPFNrkBATcAsPRiaFcft7PnAL0&cl=ffffff"
+    },
     "back_to_top": "Back to top"
   }
 }

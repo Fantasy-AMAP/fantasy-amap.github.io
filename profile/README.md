@@ -6,7 +6,7 @@ Research on generative worlds, embodied interaction, and digital humans at Aliba
 
 ## Join Us
 
-We’re looking for research scientists, engineers, and interns working on world models, video generation, Physical AI, or AI creativity.
+We’re hiring research scientists, engineers, and interns in world models, video generation, Physical AI, and AI creativity. If you’d like to join us, just send your CV to Frank Jiang.
 
 [frank.jf@alibaba-inc.com](<mailto:frank.jf@alibaba-inc.com?subject=Application%20-%20Fantasy%20AIGC%20Team>) · [Frank Jiang](<https://frankjiang.github.io/>)
 
@@ -21,7 +21,7 @@ We study what stays consistent as a scene changes, how an agent’s actions affe
 ## Research milestones
 
 - **Dec 2026** · [ABot-World-0.5 report](<https://arxiv.org/abs/2612.05986>)
-  We announced the technical report on December 4.
+  Our December 4 report examines how scaling interaction data and model size affects physical consistency in generated worlds.
 - **Nov 2026** · [Iris and Halo demos](<https://amap-cvlab.github.io/ABot-World/>)
   We released Iris-5B weights and six interactive demos on November 24. Halo-30B went live on Reactor the next day.
 - **Nov 2026** · [Halo on WBench Navigation](<https://meituan-longcat.github.io/WBench/#leaderboard>)
@@ -47,11 +47,11 @@ We study what stays consistent as a scene changes, how an agent’s actions affe
 
 **Tech Report · Dec 2026** · World
 
-Iris-5B generates video on a single GPU. Halo-30B generates video with synchronized audio. Try Iris in Studio or Halo on Reactor.
+ABot-World-0.5 generates video in response to your actions. Iris-5B runs on a single GPU, while Halo-30B also generates synchronized audio.
 
 [Project](<https://amap-cvlab.github.io/ABot-World/>) · [Report](<https://arxiv.org/abs/2612.05986>) · [Studio (Iris-5B)](<https://abot-world.amap.com/>) · [Reactor (Halo-30B)](<https://go.reactor.inc/abot-halo>) · [GitHub](<https://github.com/amap-cvlab/ABot-World>) · [Hugging Face (Iris)](<https://huggingface.co/acvlab/ABot-World-0-5-5B-Iris>) · [ModelScope (Iris)](<https://modelscope.cn/models/amap_cvlab/ABot-World-0-5-5B-Iris>)
 
-[WBench Navigation · Ranked first in Average (84.8) and Physical (74.2) on November 5, 2026.](<https://meituan-longcat.github.io/WBench/#leaderboard>)
+[On Nov 5, 2026, Halo-30B ranked first for Average (84.8) and Physical (74.2) on WBench Navigation, evaluated with Qwen3.8-27B.](<https://meituan-longcat.github.io/WBench/#leaderboard>)
 
 ### ABot-World-0
 

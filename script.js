@@ -2,52 +2,19 @@
   'use strict';
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const desktop = window.matchMedia('(width > 768px)');
+  const desktop = window.matchMedia('(width > 980px)');
 
   function scrollToElement(element) {
     element.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
   }
 
-  function setupReveals() {
-    if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
-    const siblings = new Map();
-    const delays = new Map();
-    const elements = document.querySelectorAll('[data-reveal]');
-    const playing = new Map();
-
-    function animate(element) {
-      const delay = delays.get(element);
-      const animation = element.animate([
-        { opacity: 0.72, transform: 'translateY(18px)' },
-        { opacity: 1, transform: 'none' },
-      ], { duration: 620, delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' });
-      animation.onfinish = () => playing.delete(element);
-      playing.set(element, animation);
-    }
-
-    const observer = new IntersectionObserver(entries => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue;
-        observer.unobserve(target);
-        if (!reducedMotion.matches && !target.matches(':focus-within')) animate(target);
-      }
-    }, { threshold: 0.04 });
-
-    for (const element of elements) {
-      const index = siblings.get(element.parentElement) || 0;
-      delays.set(element, Math.min(index * 70, 210));
-      siblings.set(element.parentElement, index + 1);
-      observer.observe(element);
-    }
-
-    reducedMotion.addEventListener('change', () => {
-      if (!reducedMotion.matches) return;
-      for (const animation of playing.values()) animation.cancel();
-      playing.clear();
-    });
-  }
-
   function setupNavigation() {
+    const header = document.querySelector('.site-header');
+    function updateHeader() {
+      header.classList.toggle('scrolled', window.scrollY > 30);
+    }
+    updateHeader();
+    window.addEventListener('scroll', updateHeader, { passive: true });
     const toggle = document.querySelector('[data-nav-toggle]');
     const drawer = document.querySelector('[data-nav-drawer]');
     if (!toggle || !drawer) return;
@@ -178,14 +145,19 @@
     return /^[\w-]{11}$/.test(id || '') ? id : null;
   }
 
-  function createVideoPlayer(video) {
+  function createVideoPlayer(video, quality) {
     let active = null;
     let stream;
+
+    quality?.addEventListener('change', () => {
+      if (stream) stream.currentLevel = Number(quality.value);
+    });
 
     function stop() {
       if (!active) return;
       active = null;
       video.onerror = null;
+      if (quality) quality.hidden = true;
       stream?.destroy();
       stream = null;
       video.pause();
@@ -218,25 +190,39 @@
         }
 
         video.onerror = fail;
-        if (!useStream || video.canPlayType('application/vnd.apple.mpegurl')) {
+        function playDirect() {
           video.src = url;
           play();
-          return;
+        }
+        if (!useStream) return playDirect();
+
+        function tryNative() {
+          if (active !== attempt) return;
+          if (video.canPlayType('application/vnd.apple.mpegurl')) playDirect();
+          else fail();
         }
 
         // Load the HLS client only after a demo is requested.
         import('./assets/vendor/hls.min.js').then(() => {
           if (active !== attempt) return;
           const { Hls } = window;
-          if (!Hls.isSupported()) return fail();
-          stream = new Hls({ maxBufferLength: 20 });
+          if (!Hls?.isSupported()) return tryNative();
+          stream = new Hls({ maxBufferLength: 18, maxMaxBufferLength: 24, backBufferLength: 12 });
           stream.on(Hls.Events.ERROR, (_, data) => {
             if (data.fatal) fail();
           });
-          stream.once(Hls.Events.MANIFEST_PARSED, play);
+          stream.once(Hls.Events.MANIFEST_PARSED, (_, { levels }) => {
+            if (active !== attempt) return;
+            if (quality && levels.length > 1) {
+              quality.replaceChildren(new Option('Auto', '-1'),
+                ...levels.map((level, i) => new Option(level.height + 'p', i)));
+              quality.hidden = false;
+            }
+            play();
+          });
           stream.loadSource(url);
           stream.attachMedia(video);
-        }).catch(fail);
+        }, tryNative).catch(fail);
       }
       load(project.video_url, project.media_type === 'hls');
     }
@@ -258,95 +244,125 @@
     video.setAttribute('aria-hidden', 'true');
   }
 
-  function setupHeroMotion() {
+  function setupMotion() {
     const { gsap, ScrollTrigger } = window;
     if (!gsap || !ScrollTrigger) return;
     gsap.registerPlugin(ScrollTrigger);
     const motion = gsap.matchMedia();
     motion.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.from('.hero-intro h1', {
-        clipPath: 'inset(0 0 15% 0)', y: 12, duration: .55, ease: 'power3.out',
+      gsap.from('.hero-intro', { opacity: 0, y: 12, duration: .65, ease: 'power3.out' });
+      gsap.from('.vision-statement span', {
+        opacity: .1, stagger: .08, ease: 'none',
+        scrollTrigger: { trigger: '.vision-statement', start: 'top 98%', end: 'bottom 76%', scrub: true },
       });
-      gsap.from('.feature-media', { scale: .96, opacity: .8, duration: .65, ease: 'power3.out' });
-    });
-    motion.add('(min-width: 981px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)', () => {
-      gsap.to('.feature-media video', {
-        opacity: .2, scale: .96, ease: 'none',
-        scrollTrigger: { trigger: '.feature-media', start: 'top top', end: 'bottom top', scrub: true },
+      gsap.to('.hero-art', {
+        opacity: .2, scale: 1.06, ease: 'none',
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
       });
     });
   }
 
-  function setupFeature() {
-    const video = document.querySelector('[data-feature-video]');
-    const play = document.querySelector('[data-feature-play]');
-    if (!video || !play) return;
-    const controls = document.querySelector('[data-feature-controls]');
-    const scenes = [...controls.querySelectorAll('[data-scene]')];
-    const error = document.querySelector('[data-feature-error]');
-    const watch = document.querySelector('[data-feature-watch]');
+  function setupGallery(projects) {
+    const strip = document.querySelector('.selected-projects');
+    const demos = [...strip.querySelectorAll('[data-demo]')];
+    const controls = document.querySelector('.gallery-controls');
+    const previous = controls.querySelector('.previous');
+    const next = controls.querySelector('.next');
+    const viewer = document.querySelector('.demo-viewer');
+    const video = viewer.querySelector('video');
+    const player = createVideoPlayer(video, viewer.querySelector('.film-quality'));
+    const status = viewer.querySelector('.film-status');
+    const scenes = viewer.querySelector('.scene-list');
+    const description = viewer.querySelector('.demo-description');
+    let index = 0;
 
-    let inView = false;
-    let userPaused = false;
-
-    function fail() {
-      if (controls.contains(document.activeElement)) watch.focus({ preventScroll: true });
-      controls.hidden = true;
-      if (error) error.hidden = false;
+    function updateArrows() {
+      const end = strip.scrollWidth - strip.clientWidth;
+      controls.hidden = end <= 1;
+      previous.disabled = strip.scrollLeft < 2;
+      next.disabled = strip.scrollLeft >= end - 2;
     }
 
-    function start() {
-      video.play().catch(reason => {
-        if (reason.name === 'NotSupportedError') fail();
-      });
+    function slide(direction) {
+      const step = demos[1].offsetLeft - demos[0].offsetLeft;
+      strip.scrollBy({ left: direction * step, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
     }
-
-    function updatePlayback() {
-      if (!inView || document.hidden || reducedMotion.matches) video.pause();
-      else if (!userPaused && !navigator.connection?.saveData) start();
-    }
+    previous.addEventListener('click', () => slide(-1));
+    next.addEventListener('click', () => slide(1));
+    strip.addEventListener('scroll', updateArrows, { passive: true });
+    new ResizeObserver(updateArrows).observe(strip);
+    updateArrows();
 
     function updateScene() {
-      const current = scenes.findLast(button => video.currentTime >= Number(button.dataset.scene));
-      for (const button of scenes) {
-        const selected = String(button === current);
-        if (button.getAttribute('aria-current') !== selected) button.setAttribute('aria-current', selected);
-      }
-    }
-
-    function updateToggle() {
-      play.classList.toggle('is-playing', !video.paused);
-      play.setAttribute('aria-label', video.paused ? 'Play preview' : 'Pause preview');
-    }
-
-    controls.hidden = false;
-    updateScene();
-    for (const button of scenes) {
-      button.addEventListener('click', () => {
-        if (video.readyState === 0) video.preload = 'auto';
-        video.currentTime = Number(button.dataset.scene);
-        if (!userPaused && !reducedMotion.matches) start();
-      });
+      const current = [...scenes.children].findLast(button => video.currentTime >= Number(button.dataset.scene));
+      for (const button of scenes.children) button.setAttribute('aria-current', String(button === current));
     }
     video.addEventListener('timeupdate', updateScene);
-    play.addEventListener('click', () => {
-      userPaused = !video.paused;
-      if (userPaused) video.pause();
-      else start();
+    video.addEventListener('loadedmetadata', () => {
+      for (const button of scenes.children) button.disabled = false;
+      updateScene();
     });
-    video.addEventListener('play', updateToggle);
-    video.addEventListener('pause', updateToggle);
-    video.addEventListener('error', fail);
-    reducedMotion.addEventListener('change', updatePlayback);
-    document.addEventListener('visibilitychange', updatePlayback);
 
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(([entry]) => {
-        inView = entry.isIntersecting && entry.intersectionRatio >= 0.2;
-        updatePlayback();
-      }, { threshold: 0.2 });
-      observer.observe(video);
+    function showDemo(position) {
+      index = (position + demos.length) % demos.length;
+      const demo = demos[index];
+      const project = projects.get(demo.dataset.demo);
+      player.stop();
+      viewer.querySelector('h3').textContent = project.title;
+      viewer.querySelector('.film-venue').textContent = project.venue;
+      viewer.querySelector('[data-demo-link]').href = demo.href;
+      description.textContent = demo.dataset.description;
+      status.hidden = true;
+      scenes.replaceChildren();
+      for (const scene of JSON.parse(demo.dataset.scenes)) {
+        const button = document.createElement('button');
+        const time = document.createElement('span');
+        time.textContent = Math.floor(scene.start / 60) + ':' + String(scene.start % 60).padStart(2, '0');
+        button.textContent = scene.name;
+        button.prepend(time);
+        button.dataset.scene = scene.start;
+        button.disabled = true;
+        button.addEventListener('click', () => {
+          video.currentTime = scene.start;
+          if (video.paused) video.play().catch(() => video.focus());
+        });
+        scenes.append(button);
+      }
+      scenes.hidden = false;
+      video.poster = demo.querySelector('img').src;
+      if (!viewer.open) viewer.showModal();
+      player.start(project, () => {
+        status.textContent = project.silent_fallback
+          ? 'Playing the full film with English subtitles. Audio is available on the project page.'
+          : 'Playing the full film in MP4. Adaptive quality is unavailable.';
+        status.hidden = false;
+      }, () => {
+        scenes.hidden = true;
+        status.hidden = false;
+        status.textContent = 'Unable to load this film. Try the project page below.';
+      });
+      updateScene();
     }
+
+    function openFrom(link, position) {
+      link.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        showDemo(position);
+      });
+    }
+    demos.forEach(openFrom);
+    openFrom(document.querySelector('[data-watch-demos]'), 0);
+    viewer.querySelector('.previous').addEventListener('click', () => showDemo(index - 1));
+    viewer.querySelector('.next').addEventListener('click', () => showDemo(index + 1));
+    viewer.querySelector('.close').addEventListener('click', () => viewer.close());
+    viewer.addEventListener('click', event => {
+      if (event.target !== viewer) return;
+      const rect = viewer.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) viewer.close();
+    });
+    viewer.addEventListener('close', player.stop);
   }
 
   function createStage(stage, hydrateStars) {
@@ -499,16 +515,23 @@
       }, fail);
     }
 
+    document.querySelector('.demo-viewer video').addEventListener('play', () => {
+      if (!playback) return;
+      if (project.media_type === 'youtube') {
+        stopPlayback();
+        restorePoster();
+      } else {
+        video.pause();
+      }
+    });
     play.addEventListener('click', startPlayback);
     return select;
   }
 
-  function setupResearch(hydrateStars) {
-    const source = document.getElementById('family-projects-data');
+  function setupResearch(hydrateStars, projects) {
     const research = document.getElementById('research');
     const stage = research?.querySelector('[data-stage]');
-    if (!source || !stage) return;
-    const projects = new Map(JSON.parse(source.textContent).map(project => [project.id, project]));
+    if (!stage) return;
     const list = research.querySelector('.project-index');
     const items = [...list.querySelectorAll('[data-project-item]')];
     const filters = [...research.querySelectorAll('[data-filter-btn]')];
@@ -593,10 +616,18 @@
   }
 
   const hydrateStars = createStarHydrator();
+  const source = document.getElementById('family-projects-data');
+  const projects = new Map(JSON.parse(source.textContent).map(project => [project.id, project]));
   setupNavigation();
-  setupFeature();
-  setupResearch(hydrateStars);
+  setupGallery(projects);
+  setupResearch(hydrateStars, projects);
   hydrateStars(document);
-  setupReveals();
-  setupHeroMotion();
+  setupMotion();
+
+  const visitorMap = document.querySelector('.visitor-map');
+  if (visitorMap && location.hostname === 'fantasy-amap.github.io') {
+    const counter = new Image();
+    counter.fetchPriority = 'low';
+    counter.src = visitorMap.dataset.counter;
+  }
 })();

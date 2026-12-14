@@ -6,7 +6,7 @@
     "axis_label": "World",
     "date": "2026-12",
     "venue": "Tech Report · Dec 2026",
-    "highlight_note": "WBench Navigation · Ranked first in Average (84.8) and Physical (74.2) on November 5, 2026.",
+    "highlight_note": "On Nov 5, 2026, Halo-30B ranked first for Average (84.8) and Physical (74.2) on WBench Navigation, evaluated with Qwen3.8-27B.",
     "highlight_url": "https://meituan-longcat.github.io/WBench/#leaderboard",
     "poster": "assets/media/proj-abot-world-0-5.png",
     "poster_alt": "ABot-World montage of robotic manipulation, driving, and generated game scenes",
@@ -14,7 +14,7 @@
     "video_url": "https://amap-cvlab.oss-cn-zhangjiakou.aliyuncs.com/github/abot-world-0-5/launch/en/master.m3u8",
     "video_fallback": "assets/media/abot-world-0-5-demo.mp4",
     "silent_fallback": true,
-    "intro": "Iris-5B generates video on a single GPU. Halo-30B generates video with synchronized audio. Try Iris in Studio or Halo on Reactor.",
+    "intro": "ABot-World-0.5 generates video in response to your actions. Iris-5B runs on a single GPU, while Halo-30B also generates synchronized audio.",
     "links": [
       {
         "kind": "project",
@@ -120,8 +120,9 @@
     "highlight_url": "https://huggingface.co/spaces/Howieeeee/WorldScore_Leaderboard/blob/0a41776a8aec20c57a8cd3e0af78af4364ef45b5/leaderboard.csv",
     "poster": "assets/media/proj-fantasy-world.webp",
     "poster_alt": "The FantasyWorld wordmark over paired video frames and 3D point clouds of a café and a kitchen.",
-    "media_type": "mp4",
-    "video_url": "https://fantasy-amap.github.io/fantasy-world/assets/fantasyworld/FantasyWorld-1.0-480p.mp4",
+    "media_type": "hls",
+    "video_url": "https://amap-cvlab.oss-cn-zhangjiakou.aliyuncs.com/github/fantasy-world-20261214/film/master.m3u8",
+    "video_fallback": "https://fantasy-amap.github.io/fantasy-world/assets/fantasyworld/FantasyWorld-1.0-480p.mp4",
     "intro": "FantasyWorld predicts video and 3D geometry together in one forward pass. The shared prediction supports camera-controlled exploration with consistent scene structure.",
     "links": [
       {
@@ -463,8 +464,9 @@
     "poster_alt": "An armored, pointed-eared character speaking in a forest",
     "cover": "assets/media/fantasy-talking-brand.webp",
     "cover_alt": "FantasyTalking concept artwork showing a sound wave connecting a speaking portrait to a translucent profile.",
-    "media_type": "youtube",
-    "video_url": "https://www.youtube.com/embed/L8iBGuuJKlE",
+    "media_type": "hls",
+    "video_url": "https://amap-cvlab.oss-cn-zhangjiakou.aliyuncs.com/github/fantasy-talking/film/master.m3u8",
+    "video_fallback": "https://fantasy-amap.github.io/fantasy-talking/assets/fantasytalking.mp4",
     "intro": "FantasyTalking turns a still portrait and a speech recording into a video of the subject talking and gesturing. It learns body motion from the whole clip, then aligns lip movements with the audio frame by frame.",
     "links": [
       {

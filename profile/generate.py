@@ -189,102 +189,76 @@ def anchor(link, css="", *, attrs="", arrow=""):
     return f'<a{class_attr} href="{escape(url)}"{attrs}>{label}{cue}{stars}</a>'
 
 
-def render_header(root, nav, cta):
-    brand = image(root, BRAND + "fantasy-lockup-compact-dark.svg", TEAM, (1080, 260), eager=True)
-    nav_links = "\n".join(anchor(link) for link in nav)
+def render_header(root, nav, cta, join):
+    mark = image(root, BRAND + "fantasy-logo-color.svg", "", (512, 512), eager=True)
+    nav_links = "\n      ".join(anchor(link) for link in nav)
+    mobile_links = nav_links + "\n      " + anchor(cta, "menu-github")
     return f"""<header class="site-header">
   <div class="wrap header-row">
-    <a class="site-brand" href="#top">{brand}</a>
+    <a class="site-brand" href="#top" aria-label="{escape(TEAM)}">{mark}<span>Fantasy AIGC <span>Team</span></span></a>
+    <nav class="primary-nav" aria-label="Main navigation">
+      {nav_links}
+    </nav>
     <div class="header-actions">
-      <nav class="primary-nav" aria-label="Main navigation">{nav_links}</nav>
-      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-nav">Menu</button>
-      {anchor(cta, "header-github text-link")}
+      <a class="header-github" href="{escape(link_url(cta))}" aria-label="{escape(cta['label'])}">
+        <img src="{BRAND}github.svg" width="21" height="21" alt=""><span>{escape(cta['label'])}</span>
+      </a>
+      {anchor(join, 'button join-link', arrow='↓')}
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
     </div>
   </div>
-  <nav class="wrap nav-drawer" id="mobile-nav" data-nav-drawer aria-label="Mobile navigation" hidden>{nav_links}</nav>
-  <noscript><nav class="wrap static-nav" aria-label="Mobile navigation">{nav_links}</nav></noscript>
+  <nav class="wrap nav-drawer" id="mobile-nav" data-nav-drawer aria-label="Mobile navigation" hidden>{mobile_links}</nav>
+  <noscript><nav class="wrap static-nav" aria-label="Mobile navigation">{mobile_links}</nav></noscript>
 </header>"""
 
 
-def render_hero(root, hero):
-    headline = " <br>".join(escape(line) for line in heading_lines(hero, TEAM))
-    scenes = "\n          ".join(
-        f'<button type="button" data-scene="{scene["start"]}" aria-controls="release-preview" '
-        f'aria-label="Show {escape(scene["name"])}" title="{escape(scene["name"])}"></button>'
-        for scene in hero["feature"]["scenes"]
-    )
-    feature = hero["feature"]
-    title = escape(feature["title"])
-    project = escape(feature["project_url"])
-    width, height = image_dimensions(root, feature["image"], POSTER_SIZE)
+PLAY_ICON = '<svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5 3.6a1 1 0 0 1 1.5-.86l11 6.4a1 1 0 0 1 0 1.72l-11 6.4A1 1 0 0 1 5 16.4Z"/></svg>'
+
+
+def render_hero(root, hero, organization):
+    artwork = image(root, hero['artwork'], "", eager=True, attrs=' fetchpriority="high"')
     return f"""<section id="top" class="hero" aria-labelledby="hero-title">
-  <div class="wrap hero-layout hero-intro">
-    <h1 id="hero-title">{headline}</h1>
-    <div>
-      <p>{escape(hero['intro'])}</p>
-      <div class="hero-actions">
-        {anchor(hero['cta'], 'button')}
-        {anchor(hero['join'], 'text-link', arrow='↓')}
-      </div>
-    </div>
-  </div>
-</section>
-<section class="hero-feature" aria-labelledby="feature-title">
-  <div class="wrap hero-layout">
-    <div class="feature-caption">
-      <p class="release-status">{escape(feature['status'])}</p>
-      <h2 id="feature-title">{title}</h2>
-      <p class="feature-description">{escape(feature['description'])}</p>
-      <a class="text-link" href="{project}" data-feature-watch>Project page <span aria-hidden="true">↗</span></a>
-    </div>
-    <div class="feature-player">
-      <div class="feature-media">
-        <video data-feature-video id="release-preview" playsinline muted loop preload="none" width="{width}" height="{height}" src="{escape(feature['video_url'])}" poster="{escape(feature['image'])}" aria-label="{escape(feature['alt'])}"></video>
-      </div>
-      <div class="feature-controls" data-feature-controls hidden>
-        <div class="feature-scenes" role="group" aria-label="Preview scenes">
-          {scenes}
-        </div>
-        <button type="button" class="feature-toggle" aria-controls="release-preview" aria-label="Play preview" data-feature-play>
-          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-            <path class="play-icon" d="M5 2.5 17 10 5 17.5Z"/>
-            <path class="pause-icon" d="M4 3h4v14H4zm8 0h4v14h-4z"/>
-          </svg>
-        </button>
-      </div>
-      <p class="meta feature-error" data-feature-error role="status" hidden>The preview could not play here.</p>
+  <div class="hero-art">{artwork}</div>
+  <div class="wrap hero-intro">
+    <p class="affiliation">{escape(organization)}</p>
+    <h1 id="hero-title">{escape(hero['heading'])}</h1>
+    <p class="hero-description">{escape(hero['intro'])}</p>
+    <div class="hero-actions">
+      {anchor(hero['cta'], 'button primary', arrow='↓')}
+      <a class="button" href="#flagships" data-watch-demos>{PLAY_ICON}{escape(hero['watch'])}</a>
     </div>
   </div>
 </section>"""
 
 
-def render_vision(vision, counts):
+def render_vision(root, vision, projects):
     pillars = []
     for pillar in vision["pillars"]:
-        works = pillar.get("works", "")
-        if isinstance(works, list):
-            works = ", ".join(works)
-        count = counts[pillar["filter"]]
-        examples = f" · {escape(works)}" if works else ""
-        works_line = f'<span class="meta pillar-works">{count} projects{examples}</span>'
-        pillars.append(f"""<li data-reveal>
-        <a class="pillar-row" href="#research" data-axis-jump="{escape(pillar['filter'])}">
-          <h3>{escape(pillar['name'])}</h3>
-          <div><p>{escape(pillar['summary'])}</p>{works_line}</div>
-          <span class="pillar-action" aria-hidden="true">↓</span>
+        axis = pillar["filter"]
+        names = [project["title"] for project in projects if project["axis"] == axis]
+        titles = "   /   ".join(escape(name) for name in names)
+        artwork = image(root, pillar["image"], "")
+        pillars.append(f"""<li>
+        <a class="pillar-row" href="#research" data-axis-jump="{escape(axis)}">
+          {artwork}
+          <h3>{escape(pillar["name"])}</h3>
+          <p>{escape(pillar["summary"])}</p>
+          <span class="pillar-count">{len(names)} projects <span aria-hidden="true">↓</span></span>
+          <span class="pillar-titles" aria-hidden="true"><span>{titles}</span><span>{titles}</span></span>
         </a>
       </li>""")
     rows = "\n      ".join(pillars)
-    return f"""<section id="vision" class="chapter" aria-labelledby="vision-title">
-  <div class="wrap grid-12 vision-grid">
-    <div class="vision-intro">
-      {heading('h2', heading_lines(vision), ' id="vision-title" data-reveal')}
-      <p class="vision-statement" data-reveal>{escape(vision['statement'])}</p>
-    </div>
-    <ul class="vision-pillars">
-      {rows}
-    </ul>
+    statement = " ".join(f"<span>{escape(word)}</span>" for word in vision["statement"].split())
+    return f"""<section id="vision" class="chapter wrap" aria-labelledby="vision-title">
+  <div class="vision-intro">
+    <h2 id="vision-title">{escape(vision['heading'])}</h2>
+    <p class="vision-statement">{statement}</p>
   </div>
+  <ul class="vision-pillars">
+    {rows}
+  </ul>
 </section>"""
 
 
@@ -294,31 +268,55 @@ def render_flagships(root, flagships, projects):
     for item in flagships["items"]:
         project = by_id[item["project_id"]]
         title = escape(project["title"])
-        heading_id = "selected-" + escape(project["id"])
-        still = image(root, project["cover"], project["cover_alt"])
+        if project["media_type"] != "hls" or not project["video_url"].endswith(".m3u8"):
+            raise ValueError(f"Selected project {title} needs a full HLS film")
+        thumbnail = image(root, item.get("thumbnail", project["poster"]), "")
+        duration = escape(item["duration"])
+        scenes = escape(json.dumps(item["scenes"]))
+        project_url = escape(canonical_url(project))
         entries.append(f"""<article class="selected-project">
-      <a class="project-entry" href="{escape(canonical_url(project))}" aria-labelledby="{heading_id} {heading_id}-link">
-        <div class="project-visual" data-reveal>{still}</div>
-        <div class="project-copy" data-reveal>
-          <div><h3 id="{heading_id}">{title}</h3><p class="meta">{escape(project['venue'])}</p></div>
-          <div>
-            <p>{escape(item['summary'])}</p>
-            <span id="{heading_id}-link" class="project-page-link">Project page <span aria-hidden="true">↗</span></span>
-          </div>
-        </div>
-      </a>
-    </article>""")
-    wall = "\n    ".join(entries)
-    return f"""<section id="flagships" class="chapter" aria-labelledby="flagships-title">
-  <div class="wrap">
-    <div class="section-head">
-    {heading('h2', heading_lines(flagships), ' id="flagships-title" data-reveal')}
-      <a class="text-link" href="#research" data-reveal>All research</a>
-    </div>
-    <div class="selected-projects">
-    {wall}
+        <a class="project-visual" href="{project_url}" aria-label="Watch {title} film, {duration}" aria-haspopup="dialog"
+           data-demo="{escape(project['id'])}" data-description="{escape(item['summary'])}" data-scenes="{scenes}">
+          {thumbnail}
+          <span class="release-status">{escape(item.get('status', project['venue']))}</span>
+          <span class="play-icon">{PLAY_ICON} {duration}</span>
+        </a>
+        <h3><a href="{project_url}">{title}<span aria-hidden="true">↗</span></a></h3>
+        <p class="meta">{escape(item['caption'])}</p>
+      </article>""")
+    wall = "\n      ".join(entries)
+    return f"""<section id="flagships" class="gallery wrap" aria-labelledby="flagships-title">
+  <div class="section-head">
+    <h2 id="flagships-title">{escape(flagships['heading'])}</h2>
+    <div class="gallery-controls" hidden>
+      <button class="circle previous" aria-label="Previous projects" aria-controls="selected-projects"></button>
+      <button class="circle next" aria-label="Next projects" aria-controls="selected-projects"></button>
     </div>
   </div>
+  <div class="selected-projects" id="selected-projects">
+      {wall}
+  </div>
+  <dialog class="demo-viewer" aria-labelledby="demo-title">
+    <div class="viewer-heading">
+      <div class="film-info" aria-live="polite">
+        <h3 id="demo-title"></h3>
+        <p class="meta film-venue"></p>
+      </div>
+      <select class="film-quality" aria-label="Video quality" hidden></select>
+      <button type="button" class="circle close" aria-label="Close film">×</button>
+    </div>
+    <video aria-labelledby="demo-title" controls playsinline preload="none"></video>
+    <p class="film-status meta" role="status" hidden></p>
+    <div class="scene-list" role="group" aria-label="Film chapters"></div>
+    <p class="demo-description"></p>
+    <div class="viewer-actions">
+      <a class="text-link" data-demo-link>Project page ↗</a>
+      <div>
+        <button class="circle previous" aria-label="Previous film"></button>
+        <button class="circle next" aria-label="Next film"></button>
+      </div>
+    </div>
+  </dialog>
 </section>"""
 
 
@@ -330,7 +328,7 @@ def render_stage(root, project):
     watch = escape(canonical_url(project))
     links = "\n        ".join(anchor(link, "button" if link["primary"] else "text-link") for link in project["links"])
     return f"""<div class="research-stage-col">
-  <div class="stage-panel" id="research-stage" data-stage data-reveal tabindex="-1" role="region" aria-labelledby="stage-title">
+  <div class="stage-panel" id="research-stage" data-stage tabindex="-1" role="region" aria-labelledby="stage-title">
     <div class="stage-media">
       <video class="stage-video" data-stage-video preload="none" playsinline poster="{escape(project['poster'])}" tabindex="-1" aria-hidden="true" aria-label="{escape(project['title'])} demo" hidden></video>
       {still}
@@ -342,7 +340,7 @@ def render_stage(root, project):
           <h3 id="stage-title" data-stage-title>{escape(project['title'])}</h3>
           <span class="meta stage-venue" data-stage-venue>{escape(project['venue'])}</span>
         </div>
-        <button type="button" class="button stage-play" data-stage-play hidden>
+        <button type="button" class="button primary stage-play" data-stage-play hidden>
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 2v12l10-6z"/></svg>
           <span>Play demo</span>
         </button>
@@ -369,7 +367,7 @@ def render_research(root, research, projects, counts):
     archive_items = []
     for position, project in enumerate(projects):
         selected = position == 0
-        index_items.append(f"""<li class="project-option" role="option" data-project-item data-project-id="{escape(project['id'])}" data-axis="{escape(project['axis'])}" aria-selected="{str(selected).lower()}" tabindex="{0 if selected else -1}" data-reveal>
+        index_items.append(f"""<li class="project-option" role="option" data-project-item data-project-id="{escape(project['id'])}" data-axis="{escape(project['axis'])}" aria-selected="{str(selected).lower()}" tabindex="{0 if selected else -1}">
           <span class="project-name">{escape(project['title'])}</span><span class="meta">{escape(project['venue'])}</span>
         </li>""")
         archive_link = anchor({"label": project["title"], "href": canonical_url(project)})
@@ -380,12 +378,11 @@ def render_research(root, research, projects, counts):
   <div class="wrap">
     <div class="research-workbench">
       <div class="research-head">
-        {heading('h2', heading_lines(research), ' id="research-title" data-reveal')}
-        <p data-reveal>Explore all {len(projects)} projects, with demos, papers, models, and code.</p>
-        <div class="filter-tabs" role="group" aria-label="Filter projects by research axis" data-reveal>{tabs}</div>
+        {heading('h2', heading_lines(research), ' id="research-title"')}
+        <div class="filter-tabs" role="group" aria-label="Filter projects by research axis">{tabs}</div>
         <p class="sr-only" aria-live="polite" data-filter-status>{len(projects)} projects</p>
       </div>
-      <div class="research-list-wrap" data-reveal>
+      <div class="research-list-wrap">
         <select class="project-picker" id="project-picker" aria-label="Choose a research project"></select>
         <ul class="project-index" id="family-index" role="listbox" aria-label="Research projects">
         {index_markup}
@@ -418,14 +415,14 @@ def render_milestones(root, milestones):
         detail = f'<p class="milestone-detail">{escape(description)}</p>' if description else ""
         url = link_url(item)
         link = anchor({"label": item["title"], "href": url}, "milestone-link text-link", arrow="→" if url.startswith("#") else "↗")
-        rows.append(f"""<li class="milestone-row" data-reveal>
+        rows.append(f"""<li class="milestone-row">
         {date_markup(item['date'])}
         <div>{link}{detail}</div>
       </li>""")
     recent, archive = ("\n      ".join(group) for group in (rows[:6], rows[6:]))
     return f"""<section id="milestones" class="chapter milestones" aria-labelledby="milestones-title">
   <div class="wrap grid-12 milestones-grid">
-    {heading('h2', heading_lines(milestones), ' id="milestones-title" data-reveal')}
+    {heading('h2', heading_lines(milestones), ' id="milestones-title"')}
     <div class="milestones-table">
       <ol class="milestones-list" aria-label="Recent updates">
         {recent}
@@ -441,34 +438,33 @@ def render_milestones(root, milestones):
 </section>"""
 
 
-def render_closing(root, cta):
-    mark = image(root, BRAND + "fantasy-logo-color.svg", "", (512, 512), css="closing-mark", attrs=" data-reveal")
+def render_closing(cta):
     links = "\n".join(
         anchor(link, "text-link", arrow="↗" if link.get("external") else "")
         for link in cta.get("secondary_links", []) if link_url(link)
     )
-    actions = f'\n      <div class="closing-links" data-reveal>{links}</div>' if links else ""
+    actions = f'\n      <div class="closing-links">{links}</div>' if links else ""
     return f"""<section id="join-us" class="chapter closing" aria-labelledby="closing-title">
-  <div class="wrap grid-12 closing-content">
+  <div class="wrap closing-content">
     <div class="closing-copy">
-      {heading('h2', heading_lines(cta), ' id="closing-title" data-reveal')}
-      <p data-reveal>{escape(cta['body'])}</p>
-      {anchor(cta['button'], 'button', attrs=' data-reveal')}{actions}
+      {heading('h2', heading_lines(cta), ' id="closing-title"')}
+      <p>{escape(cta['body'])}</p>
+      {anchor(cta['button'], 'button primary')}{actions}
     </div>
-    {mark}
   </div>
 </section>"""
 
 
 def render_footer(root, footer):
-    lockup = image(root, BRAND + "fantasy-lockup-dark.svg", TEAM, css="footer-lockup", attrs=" data-reveal")
+    visitor_map = footer["visitor_map"]
+    lockup = image(root, BRAND + "fantasy-lockup-dark.svg", TEAM, css="footer-lockup")
     portals = "\n".join(
         f"<li>{anchor(link)}</li>" for link in footer["portals"] if link_url(link)
     )
     columns = []
     for column in footer["columns"]:
         links = "\n".join(f"<li>{anchor(link)}</li>" for link in column["links"] if link_url(link))
-        columns.append(f'<div data-reveal><p>{escape(column["title"])}</p><ul>{links}</ul></div>')
+        columns.append(f'<div><p>{escape(column["title"])}</p><ul>{links}</ul></div>')
     columns_markup = "\n".join(columns)
     back = footer.get("back_to_top") or "Back to top"
     if isinstance(back, str):
@@ -476,15 +472,21 @@ def render_footer(root, footer):
     return f"""<footer class="site-footer">
   <div class="wrap">
     <div class="footer-main">
-      <div class="footer-platforms" data-reveal>
+      <div class="footer-platforms">
         <p>Open source</p>
         <ul class="footer-portals">{portals}</ul>
       </div>
       <nav class="footer-columns" aria-label="Footer navigation">{columns_markup}</nav>
     </div>
     {lockup}
-    <div class="footer-bottom meta" data-reveal>
-      <p>{escape(footer['legal'])}</p>
+    <div class="footer-bottom meta">
+      <p>{escape(footer['legal'])}<a class="visitor-map" href="{escape(visitor_map['url'])}"
+          data-counter="{escape(visitor_map['counter'])}" title="Visitor Map" aria-label="Visitor Map" target="_blank" rel="noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/>
+          </svg>
+        </a>
+      </p>
       {anchor(back, 'text-link', arrow='↑')}
     </div>
   </div>
@@ -496,16 +498,16 @@ def render_home(root, static, projects):
     title = escape(site.get("title") or TEAM)
     description = escape(site["description"])
     url = site.get("url") or site.get("canonical_url") or SITE_URL
-    share_image = escape(urljoin(url, site.get("og_image") or static["hero"]["feature"]["image"]))
+    share_image = escape(urljoin(url, site.get("og_image") or static["hero"]["artwork"]))
     counts = Counter(project["axis"] for project in projects)
     counts["all"] = len(projects)
     sections = "\n".join((
-        render_hero(root, static["hero"]),
-        render_vision(static["vision"], counts),
+        render_hero(root, static["hero"], site["organization"]),
         render_flagships(root, static["flagships"], projects),
+        render_vision(root, static["vision"], projects),
         render_research(root, static["research"], projects, counts),
         render_milestones(root, static["milestones"]),
-        render_closing(root, static["cta"]),
+        render_closing(static["cta"]),
     ))
     data = json.dumps(projects, ensure_ascii=False).replace("</", r"<\/")
     return f"""<!doctype html>
@@ -513,7 +515,7 @@ def render_home(root, static, projects):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0c0914">
+  <meta name="theme-color" content="#090910">
   <title>{title}</title>
   <meta name="description" content="{description}">
   <link rel="canonical" href="{escape(url)}">
@@ -529,18 +531,17 @@ def render_home(root, static, projects):
   <link rel="icon" href="{BRAND}favicon.svg" type="image/svg+xml">
   <link rel="icon" href="{BRAND}favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="{BRAND}apple-touch-icon-180.png" sizes="180x180">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500&amp;family=Work+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261212">
+  <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/cabinet-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=20261214-2">
   <script>document.documentElement.classList.add('js')</script>
   <script src="assets/vendor/gsap.min.js" defer></script>
   <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
-  <script src="script.js?v=20261212" defer></script>
+  <script src="script.js?v=20261214-2" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-{render_header(root, static['nav'], static['nav_cta'])}
+{render_header(root, static['nav'], static['nav_cta'], static['hero']['join'])}
 <main id="main" tabindex="-1">
 {sections}
 </main>
@@ -558,7 +559,7 @@ REDIRECT = """<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="refresh" content="0; url=./">
   <link rel="canonical" href="./">
-  <link rel="stylesheet" href="style.css?v=20261212">
+  <link rel="stylesheet" href="style.css?v=20261214-2">
   <title>Fantasy AIGC Team</title>
 </head>
 <body class="redirect-page">
