@@ -20,6 +20,8 @@ We study what stays consistent as a scene changes, how an agent’s actions affe
 
 ## Research milestones
 
+- **Dec 2026** · [Four papers at ICLR 2027](<https://fantasy-amap.github.io/#research>)
+  LongForcing, OneLA, GAD, and TriFold were accepted at ICLR 2027.
 - **Dec 2026** · [ABot-World-0.5 report](<https://arxiv.org/abs/2612.05986>)
   Our December 4 report examines how scaling interaction data and model size affects physical consistency in generated worlds.
 - **Nov 2026** · [Iris and Halo demos](<https://amap-cvlab.github.io/ABot-World/>)
@@ -89,7 +91,7 @@ FantasyEvo helps video models depict physical events more accurately by changing
 
 ### LongForcing
 
-**Preprint · Oct 2026** · World
+**ICLR 2027** · World
 
 LongForcing helps long videos keep objects recognizable and motion consistent as generation continues. A teacher model supervises longer student-generated sequences during training, including later frames where errors accumulate.
 
@@ -97,7 +99,7 @@ LongForcing helps long videos keep objects recognizable and motion consistent as
 
 ### OneLA
 
-**Preprint · Oct 2026** · Interaction
+**ICLR 2027** · Interaction
 
 OneLA learns a shared latent action space from video without action labels. The learned actions condition a shared world model across games, navigation, driving, and robotics.
 
@@ -105,7 +107,7 @@ OneLA learns a shared latent action space from video without action labels. The 
 
 ### GAD
 
-**Preprint · Oct 2026** · World
+**ICLR 2027** · World
 
 Geometry Attention Distillation teaches video attention to preserve geometric correspondences as the camera or objects move. The geometric teacher is used during training.
 
@@ -113,7 +115,7 @@ Geometry Attention Distillation teaches video attention to preserve geometric co
 
 ### TriFold
 
-**Preprint · Oct 2026** · World
+**ICLR 2027** · World
 
 TriFold generates 3D scenes from a single image or a point cloud. It organizes a scene’s 3D Gaussians on three planes and learns how many are needed to reconstruct each region.
 

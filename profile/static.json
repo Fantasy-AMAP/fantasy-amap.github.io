@@ -138,6 +138,13 @@
     "items": [
       {
         "date": "Dec 2026",
+        "title": "Four papers at ICLR 2027",
+        "detail": "LongForcing, OneLA, GAD, and TriFold were accepted at ICLR 2027.",
+        "url": "#research",
+        "link_label": "Research"
+      },
+      {
+        "date": "Dec 2026",
         "title": "ABot-World-0.5 report",
         "detail": "Our December 4 report examines how scaling interaction data and model size affects physical consistency in generated worlds.",
         "url": "https://arxiv.org/abs/2612.05986",
